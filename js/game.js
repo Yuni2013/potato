@@ -1,0 +1,323 @@
+(() => {
+  "use strict";
+
+  const SAVE_KEY = "potato_save_001";
+  const FIELD_SIZE = 4;
+  const potatoes = window.POTATO_DATA || [];
+  const fertilizers = window.FERTILIZER_DATA || [];
+  const potatoById = Object.fromEntries(potatoes.map(item => [item.id, item]));
+  const fertilizerById = Object.fromEntries(fertilizers.map(item => [item.id, item]));
+
+  const defaultState = () => ({
+    version: 1,
+    coins: 100,
+    seeds: { basic: 3 },
+    harvested: {},
+    fertilizers: {},
+    field: Array.from({ length: FIELD_SIZE }, () => null)
+  });
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultState();
+      const saved = JSON.parse(raw);
+      const fresh = defaultState();
+      return {
+        ...fresh,
+        ...saved,
+        seeds: { ...fresh.seeds, ...(saved.seeds || {}) },
+        harvested: { ...(saved.harvested || {}) },
+        fertilizers: { ...(saved.fertilizers || {}) },
+        field: Array.from({ length: FIELD_SIZE }, (_, i) => saved.field?.[i] || null)
+      };
+    } catch (error) {
+      console.warn("저장 데이터를 불러오지 못했습니다.", error);
+      return defaultState();
+    }
+  }
+
+  let state = loadState();
+  let selectedSeedId = null;
+  let fertilizerMode = false;
+
+  const $ = id => document.getElementById(id);
+  const farmEl = $("farm");
+  const seedsEl = $("seeds");
+  const harvestedEl = $("harvested");
+  const fertilizersEl = $("fertilizers");
+  const shopEl = $("shop");
+
+  function save() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    $("save-status").textContent = "저장 완료 · " + new Date().toLocaleTimeString("ko-KR");
+  }
+
+  function count(map, id) {
+    return Math.max(0, Number(map[id] || 0));
+  }
+
+  function changeCount(mapName, id, amount) {
+    const map = state[mapName];
+    map[id] = Math.max(0, count(map, id) + amount);
+  }
+
+  function growthInfo(crop, now = Date.now()) {
+    const total = Math.max(1, crop.growthMs);
+    const elapsed = Math.max(0, now - crop.plantedAt);
+    const progress = Math.min(1, elapsed / total);
+    return { progress, ready: progress >= 1, remaining: Math.max(0, total - elapsed) };
+  }
+
+  function render() {
+    $("coins").textContent = state.coins.toLocaleString("ko-KR");
+    $("farm-count").textContent = state.field.length + "칸";
+    renderFarm();
+    renderSeeds();
+    renderHarvested();
+    renderFertilizers();
+    renderShop();
+    $("fertilizer-mode").classList.toggle("selected", fertilizerMode);
+    $("fertilizer-mode").textContent = fertilizerMode ? "비료 사용 중 · 취소" : "비료 사용 선택";
+  }
+
+  function renderFarm() {
+    farmEl.innerHTML = "";
+    const now = Date.now();
+    state.field.forEach((crop, index) => {
+      const button = document.createElement("button");
+      button.className = "plot" + (crop ? "" : " empty");
+      button.type = "button";
+      if (!crop) {
+        button.innerHTML = '<span class="plot-top"><span>밭 ' + (index + 1) + '</span><span>빈 밭</span></span><span class="crop-icon">＋</span><span class="plot-status">' + (fertilizerMode ? "비료 모드" : selectedSeedId ? "눌러서 심기" : "씨감자 선택 필요") + '</span>';
+      } else {
+        const potato = potatoById[crop.potatoId];
+        if (!potato) {
+          button.textContent = "알 수 없는 감자 데이터";
+          button.disabled = true;
+        } else {
+          const info = growthInfo(crop, now);
+          const pct = Math.floor(info.progress * 100);
+          button.innerHTML = '<span class="plot-top"><span>밭 ' + (index + 1) + '</span><span>' + (crop.fertilizerId ? "비료 사용함" : "재배 중") + '</span></span><span class="crop-icon">' + potato.icon + '</span><span class="crop-name">' + potato.name + '</span><span class="progress"><span style="width:' + pct + '%"></span></span><span class="plot-status">' + (info.ready ? "수확 가능 · 눌러서 수확" : "성장 " + pct + "% · " + formatTime(info.remaining)) + '</span>';
+        }
+      }
+      button.addEventListener("click", () => onPlotClick(index));
+      farmEl.appendChild(button);
+    });
+  }
+
+  function renderSeeds() {
+    seedsEl.innerHTML = "";
+    const available = potatoes.filter(p => count(state.seeds, p.id) > 0);
+    if (!available.length) {
+      seedsEl.innerHTML = '<p class="empty-note">보유한 씨감자가 없습니다. 상점에서 구매하세요.</p>';
+      return;
+    }
+    available.forEach(potato => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = '<span class="item-icon">' + potato.icon + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>' + potato.description + '</small></span><span class="item-count">× ' + count(state.seeds, potato.id) + '</span>';
+      const button = document.createElement("button");
+      button.className = "item-button" + (selectedSeedId === potato.id && !fertilizerMode ? " selected" : "");
+      button.textContent = selectedSeedId === potato.id && !fertilizerMode ? "선택됨" : "심기 선택";
+      button.addEventListener("click", () => {
+        selectedSeedId = selectedSeedId === potato.id ? null : potato.id;
+        fertilizerMode = false;
+        $("farm-hint").textContent = selectedSeedId ? potato.name + " 씨감자를 선택했습니다. 빈 밭을 누르세요." : "씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.";
+        render();
+      });
+      row.appendChild(button);
+      seedsEl.appendChild(row);
+    });
+  }
+
+  function renderHarvested() {
+    harvestedEl.innerHTML = "";
+    const items = potatoes.filter(p => count(state.harvested, p.id) > 0);
+    if (!items.length) {
+      harvestedEl.innerHTML = '<p class="empty-note">아직 수확한 감자가 없습니다.</p>';
+      return;
+    }
+    items.forEach(potato => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = '<span class="item-icon">' + potato.icon + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>판매 가격: ' + potato.sellPrice + ' 코인</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
+      harvestedEl.appendChild(row);
+    });
+  }
+
+  function renderFertilizers() {
+    fertilizersEl.innerHTML = "";
+    const items = fertilizers.filter(f => count(state.fertilizers, f.id) > 0);
+    if (!items.length) {
+      fertilizersEl.innerHTML = '<p class="empty-note">보유한 비료가 없습니다. 상점에서 구매하세요.</p>';
+      return;
+    }
+    items.forEach(fertilizer => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.description + '</small></span><span class="item-count">× ' + count(state.fertilizers, fertilizer.id) + '</span>';
+      fertilizersEl.appendChild(row);
+    });
+  }
+
+  function renderShop() {
+    shopEl.innerHTML = "";
+    potatoes.forEach(potato => {
+      const row = document.createElement("div");
+      row.className = "shop-row";
+      row.innerHTML = '<span class="item-icon">' + potato.icon + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' 코인</small></span>';
+      const button = document.createElement("button");
+      button.className = "item-button";
+      button.textContent = "구매";
+      button.addEventListener("click", () => buy("seeds", potato.id, potato.seedPrice));
+      row.appendChild(button);
+      shopEl.appendChild(row);
+    });
+    fertilizers.forEach(fertilizer => {
+      const row = document.createElement("div");
+      row.className = "shop-row";
+      row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.price + ' 코인</small></span>';
+      const button = document.createElement("button");
+      button.className = "item-button";
+      button.textContent = "구매";
+      button.addEventListener("click", () => buy("fertilizers", fertilizer.id, fertilizer.price));
+      row.appendChild(button);
+      shopEl.appendChild(row);
+    });
+  }
+
+  function buy(inventory, id, price) {
+    if (state.coins < price) {
+      alert("코인이 부족합니다.");
+      return;
+    }
+    state.coins -= price;
+    changeCount(inventory, id, 1);
+    save();
+    render();
+  }
+
+  function onPlotClick(index) {
+    const crop = state.field[index];
+    if (!crop) {
+      if (fertilizerMode) {
+        $("farm-hint").textContent = "비료는 감자를 심은 밭에만 사용할 수 있습니다.";
+        return;
+      }
+      if (!selectedSeedId) {
+        $("farm-hint").textContent = "먼저 씨감자를 선택하세요.";
+        return;
+      }
+      if (!count(state.seeds, selectedSeedId)) {
+        selectedSeedId = null;
+        render();
+        return;
+      }
+      state.seeds[selectedSeedId]--;
+      state.field[index] = {
+        potatoId: selectedSeedId,
+        plantedAt: Date.now(),
+        growthMs: potatoById[selectedSeedId].growthMs,
+        fertilizerId: null
+      };
+      $("farm-hint").textContent = potatoById[selectedSeedId].name + "를 심었습니다.";
+      save();
+      render();
+      return;
+    }
+
+    const info = growthInfo(crop);
+    if (info.ready) {
+      changeCount("harvested", crop.potatoId, 1);
+      changeCount("seeds", crop.potatoId, 1);
+      state.field[index] = null;
+      $("farm-hint").textContent = "수확 완료! 감자 1개와 씨감자 1개를 얻었습니다.";
+      save();
+      render();
+      return;
+    }
+
+    if (fertilizerMode) {
+      applyFertilizer(index);
+      return;
+    }
+    $("farm-hint").textContent = "아직 자라고 있습니다. " + formatTime(info.remaining) + " 후 수확할 수 있습니다.";
+  }
+
+  function applyFertilizer(index) {
+    const crop = state.field[index];
+    if (!crop || crop.fertilizerId) {
+      $("farm-hint").textContent = "이 밭에는 비료를 사용할 수 없습니다.";
+      return;
+    }
+    const fertilizer = fertilizers.find(f => count(state.fertilizers, f.id) > 0);
+    if (!fertilizer) {
+      $("farm-hint").textContent = "사용할 비료가 없습니다.";
+      return;
+    }
+    const remaining = growthInfo(crop).remaining;
+    crop.plantedAt = Date.now();
+    crop.growthMs = Math.max(1000, remaining * fertilizer.growthMultiplier);
+    crop.fertilizerId = fertilizer.id;
+    changeCount("fertilizers", fertilizer.id, -1);
+    fertilizerMode = false;
+    $("farm-hint").textContent = fertilizer.name + "를 사용했습니다.";
+    save();
+    render();
+  }
+
+  function sellAll() {
+    let total = 0;
+    potatoes.forEach(p => {
+      const amount = count(state.harvested, p.id);
+      total += amount * p.sellPrice;
+      state.harvested[p.id] = 0;
+    });
+    if (!total) {
+      $("farm-hint").textContent = "판매할 감자가 없습니다.";
+      return;
+    }
+    state.coins += total;
+    $("farm-hint").textContent = "감자를 판매해 " + total + "코인을 얻었습니다.";
+    save();
+    render();
+  }
+
+  function formatTime(ms) {
+    const seconds = Math.ceil(ms / 1000);
+    if (seconds < 60) return seconds + "초";
+    return Math.floor(seconds / 60) + "분 " + (seconds % 60) + "초";
+  }
+
+  $("sell-all").addEventListener("click", sellAll);
+  $("fertilizer-mode").addEventListener("click", () => {
+    fertilizerMode = !fertilizerMode;
+    selectedSeedId = null;
+    $("farm-hint").textContent = fertilizerMode ? "비료를 사용할 감자가 심어진 밭을 누르세요." : "씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.";
+    render();
+  });
+  $("reset").addEventListener("click", () => {
+    if (!confirm("저장 데이터를 모두 삭제하고 처음부터 시작할까요?")) return;
+    state = defaultState();
+    selectedSeedId = null;
+    fertilizerMode = false;
+    save();
+    render();
+    $("farm-hint").textContent = "새 농장을 시작했습니다.";
+  });
+
+  render();
+  setInterval(renderFarm, 1000);
+  window.POTATO_GAME = {
+    getState: () => structuredClone(state),
+    save,
+    addPotato: id => {
+      if (!potatoById[id]) return false;
+      changeCount("seeds", id, 1);
+      save();
+      render();
+      return true;
+    }
+  };
+})();
