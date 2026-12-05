@@ -242,9 +242,8 @@
     const info = growthInfo(crop);
     if (info.ready) {
       changeCount("harvested", crop.potatoId, 1);
-      changeCount("seeds", crop.potatoId, 1);
       state.field[index] = null;
-      $("farm-hint").textContent = "수확 완료! 감자 1개와 씨감자 1개를 얻었습니다.";
+      $("farm-hint").textContent = "수확 완료! 감자 1개를 얻었습니다.";
       save();
       render();
       return;
