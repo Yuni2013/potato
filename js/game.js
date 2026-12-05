@@ -39,6 +39,7 @@
 
   let state = loadState();
   let selectedSeedId = null;
+  let selectedFertilizerId = null;
   let fertilizerMode = false;
 
   const $ = id => document.getElementById(id);
@@ -157,6 +158,17 @@
       const row = document.createElement("div");
       row.className = "item-row";
       row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.description + '</small></span><span class="item-count">× ' + count(state.fertilizers, fertilizer.id) + '</span>';
+      const button = document.createElement("button");
+      button.className = "item-button" + (selectedFertilizerId === fertilizer.id && fertilizerMode ? " selected" : "");
+      button.textContent = selectedFertilizerId === fertilizer.id && fertilizerMode ? "선택됨" : "사용 선택";
+      button.addEventListener("click", () => {
+        selectedFertilizerId = selectedFertilizerId === fertilizer.id && fertilizerMode ? null : fertilizer.id;
+        fertilizerMode = Boolean(selectedFertilizerId);
+        selectedSeedId = null;
+        $("farm-hint").textContent = fertilizerMode ? fertilizer.name + "를 사용할 밭을 누르세요." : "비료 선택을 취소했습니다.";
+        render();
+      });
+      row.appendChild(button);
       fertilizersEl.appendChild(row);
     });
   }
@@ -251,7 +263,7 @@
       $("farm-hint").textContent = "이 밭에는 비료를 사용할 수 없습니다.";
       return;
     }
-    const fertilizer = fertilizers.find(f => count(state.fertilizers, f.id) > 0);
+    const fertilizer = fertilizers.find(f => f.id === selectedFertilizerId && count(state.fertilizers, f.id) > 0);
     if (!fertilizer) {
       $("farm-hint").textContent = "사용할 비료가 없습니다.";
       return;
@@ -262,6 +274,7 @@
     crop.fertilizerId = fertilizer.id;
     changeCount("fertilizers", fertilizer.id, -1);
     fertilizerMode = false;
+    selectedFertilizerId = null;
     $("farm-hint").textContent = fertilizer.name + "를 사용했습니다.";
     save();
     render();
@@ -294,7 +307,8 @@
   $("fertilizer-mode").addEventListener("click", () => {
     fertilizerMode = !fertilizerMode;
     selectedSeedId = null;
-    $("farm-hint").textContent = fertilizerMode ? "비료를 사용할 감자가 심어진 밭을 누르세요." : "씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.";
+    if (!fertilizerMode) selectedFertilizerId = null;
+    $("farm-hint").textContent = fertilizerMode ? "아래 목록에서 사용할 비료를 선택하세요." : "씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.";
     render();
   });
   $("reset").addEventListener("click", () => {
@@ -302,6 +316,7 @@
     state = defaultState();
     selectedSeedId = null;
     fertilizerMode = false;
+    selectedFertilizerId = null;
     save();
     render();
     $("farm-hint").textContent = "새 농장을 시작했습니다.";
