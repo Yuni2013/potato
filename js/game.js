@@ -148,7 +148,7 @@
     items.forEach(potato => {
       const row = document.createElement("div");
       row.className = "item-row";
-      row.innerHTML = '<span class="item-icon">' + potato.icon + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>판매 가격: ' + potato.sellPrice + ' 코인</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
+      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>판매 가격: ' + potato.sellPrice + ' 코인</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
       harvestedEl.appendChild(row);
     });
   }
@@ -184,7 +184,7 @@
     potatoes.forEach(potato => {
       const row = document.createElement("div");
       row.className = "shop-row";
-      row.innerHTML = '<span class="item-icon">' + potato.icon + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' 코인</small></span>';
+      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' 코인</small></span>';
       const button = document.createElement("button");
       button.className = "item-button";
       button.textContent = "구매";
