@@ -42,6 +42,48 @@
     </section>
 
     <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">CRAFTING</span><h2>조합 연구실</h2></div></div>
+      <div class="craft-tabs" role="group" aria-label="조합 종류">
+        <button class="item-button selected" type="button" disabled>감자 조합</button>
+        <button class="item-button" type="button" disabled>비료 조합</button>
+        <button class="item-button" type="button" disabled>부산물 조합</button>
+      </div>
+      <div class="craft-empty">
+        <strong>아직 발견한 레시피가 없습니다.</strong>
+        <p>레시피를 발견하면 이곳에서 재료와 결과를 확인할 수 있습니다.</p>
+      </div>
+      <p class="hint">현재는 조합 화면의 기본 틀만 준비되어 있습니다. 레시피와 조합 결과는 아직 추가되지 않았습니다.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">BYPRODUCTS</span><h2>부산물</h2></div></div>
+      <div id="byproducts" class="item-list"><p class="empty-note">보유한 부산물이 없습니다.</p></div>
+      <p class="hint">부산물은 비료와 별도의 특수 아이템으로 관리할 예정입니다.</p>
+    </section>
+
+    <section id="developer-panel" class="panel developer-panel" hidden>
+      <div class="section-heading"><div><span class="eyebrow">DEVELOPER</span><h2>개발자 전용 도구</h2></div><span class="dev-badge">DEV MODE</span></div>
+      <p class="hint dev-warning">테스트 도구입니다. 이 정적 웹사이트에서는 주소에 ?dev=1을 입력하면 누구나 열 수 있으므로 보안 기능은 아닙니다.</p>
+      <div class="dev-controls">
+        <label>코인 지급 <input id="dev-coins" type="number" min="1" value="100"></label>
+        <button id="dev-add-coins" class="item-button" type="button">지급</button>
+      </div>
+      <div class="dev-controls">
+        <label>감자 씨감자 <select id="dev-potato"></select></label>
+        <button id="dev-add-potato" class="item-button" type="button">1개 지급</button>
+      </div>
+      <div class="dev-controls">
+        <label>비료 <select id="dev-fertilizer"></select></label>
+        <button id="dev-add-fertilizer" class="item-button" type="button">1개 지급</button>
+      </div>
+      <div class="dev-controls">
+        <label>부산물 ID <input id="dev-byproduct-id" type="text" value="test_byproduct" maxlength="32"></label>
+        <button id="dev-add-byproduct" class="item-button" type="button">1개 지급</button>
+      </div>
+      <button id="dev-complete-growth" class="button button-secondary" type="button">모든 작물 성장 완료</button>
+    </section>
+
+    <section class="panel">
       <div class="section-heading"><div><span class="eyebrow">SHOP</span><h2>상점</h2></div></div>
       <div id="shop" class="shop-list"></div>
     </section>
