@@ -57,3 +57,19 @@ footer{text-align:center;color:#9aa493;font-size:10px;padding:4px 12px 25px}
 .empty-note{font-size:12px;color:#9aa493;padding:10px 2px}
 @media(min-width:600px){.farm-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.plot{min-height:142px}main{padding-left:18px;padding-right:18px}}
 @media(max-width:380px){.topbar{padding-left:13px;padding-right:13px}.panel{padding:14px}.intro p{max-width:120px}}
+
+
+/* Crafting and developer tools */
+.craft-tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.craft-tabs button:disabled{opacity:1;cursor:default}
+.craft-empty{border:1px dashed #d7e2cf;border-radius:13px;background:#f7f9f4;padding:18px;text-align:center}
+.craft-empty strong{font-size:13px}
+.craft-empty p{font-size:11px;color:#899484;margin-top:6px;line-height:1.5}
+.developer-panel{border-color:#e7c98c;background:#fffdf7}
+.developer-panel[hidden]{display:none}
+.dev-badge{font-size:10px;font-weight:800;color:#8a5b16;background:#fff0cf;padding:5px 8px;border-radius:8px}
+.dev-warning{color:#9b6530;margin:0 0 12px}
+.dev-controls{display:flex;align-items:end;gap:8px;margin:9px 0}
+.dev-controls label{display:grid;gap:5px;flex:1;font-size:11px;font-weight:700;color:#65715e}
+.dev-controls input,.dev-controls select{width:100%;min-width:0;border:1px solid #dfe6d8;border-radius:9px;padding:9px;background:white;font:inherit;color:#354631}
+@media(max-width:380px){.dev-controls{align-items:stretch;flex-direction:column}.dev-controls button{width:100%}}
