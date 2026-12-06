@@ -14,6 +14,8 @@
     seeds: { basic: 3 },
     harvested: {},
     fertilizers: {},
+    byproducts: {},
+    discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
     field: Array.from({ length: FIELD_SIZE }, () => null)
   });
 
@@ -48,6 +50,8 @@
   const harvestedEl = $("harvested");
   const fertilizersEl = $("fertilizers");
   const shopEl = $("shop");
+  const devMode = new URLSearchParams(location.search).get("dev") === "1";
+  const byproductNames = { test_byproduct: "테스트 부산물" };
 
   function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -84,6 +88,8 @@
     renderHarvested();
     renderFertilizers();
     renderShop();
+    renderByproducts();
+    renderDeveloperTools();
     $("fertilizer-mode").classList.toggle("selected", fertilizerMode);
     $("fertilizer-mode").textContent = fertilizerMode ? "비료 사용 중 · 취소" : "비료 사용 선택";
   }
@@ -302,6 +308,69 @@
     render();
   }
 
+
+  function renderByproducts() {
+    const el = $("byproducts");
+    if (!el) return;
+    el.innerHTML = "";
+    const entries = Object.entries(state.byproducts).filter(([, amount]) => count({ value: amount }, "value") > 0);
+    if (!entries.length) {
+      el.innerHTML = '<p class="empty-note">보유한 부산물이 없습니다.</p>';
+      return;
+    }
+    entries.forEach(([id, amount]) => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = '<span class="item-icon">🧩</span><span class="item-info"><strong>' +
+        (byproductNames[id] || id) + '</strong><small>부산물 아이템</small></span><span class="item-count">× ' +
+        Number(amount) + '</span>';
+      el.appendChild(row);
+    });
+  }
+
+  function renderDeveloperTools() {
+    const panel = $("developer-panel");
+    if (!panel) return;
+    panel.hidden = !devMode;
+    if (!devMode || panel.dataset.ready) return;
+    $("dev-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
+    $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
+    panel.dataset.ready = "1";
+  }
+
+  function setupDeveloperTools() {
+    $("dev-add-coins").addEventListener("click", () => {
+      const amount = Math.floor(Number($("dev-coins").value));
+      if (!Number.isFinite(amount) || amount < 1) return alert("1 이상의 코인을 입력하세요.");
+      state.coins += amount;
+      save(); render();
+    });
+    $("dev-add-potato").addEventListener("click", () => {
+      const id = $("dev-potato").value;
+      if (!potatoById[id]) return;
+      changeCount("seeds", id, 1);
+      save(); render();
+    });
+    $("dev-add-fertilizer").addEventListener("click", () => {
+      const id = $("dev-fertilizer").value;
+      if (!fertilizerById[id]) return;
+      changeCount("fertilizers", id, 1);
+      save(); render();
+    });
+    $("dev-add-byproduct").addEventListener("click", () => {
+      const id = $("dev-byproduct-id").value.trim();
+      if (!/^[a-z0-9_-]{1,32}$/i.test(id)) return alert("부산물 ID는 영문, 숫자, _, -만 사용할 수 있습니다.");
+      state.byproducts[id] = Number(state.byproducts[id] || 0) + 1;
+      save(); render();
+    });
+    $("dev-complete-growth").addEventListener("click", () => {
+      const now = Date.now();
+      state.field.forEach(crop => { if (crop) crop.plantedAt = now - crop.growthMs; });
+      save(); render();
+      $("farm-hint").textContent = "모든 작물의 성장을 완료했습니다.";
+    });
+  }
+
   function formatTime(ms) {
     const seconds = Math.ceil(ms / 1000);
     if (seconds < 60) return seconds + "초";
@@ -309,6 +378,7 @@
   }
 
   $("sell-all").addEventListener("click", sellAll);
+  if (devMode) setupDeveloperTools();
   $("fertilizer-mode").addEventListener("click", () => {
     fertilizerMode = !fertilizerMode;
     selectedSeedId = null;
@@ -338,6 +408,11 @@
       save();
       render();
       return true;
+    },
+    addCoins: amount => {
+      const value = Math.floor(Number(amount));
+      if (!Number.isFinite(value) || value <= 0) return false;
+      state.coins += value; save(); render(); return true;
     }
   };
 })();
