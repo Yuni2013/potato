@@ -53,6 +53,22 @@
   const devMode = new URLSearchParams(location.search).get("dev") === "1";
   const byproductNames = { test_byproduct: "테스트 부산물" };
 
+  function setupNavigation() {
+    const buttons = [...document.querySelectorAll(".nav-button")];
+    const panels = [...document.querySelectorAll("main > [data-view]")];
+    function showView(view) {
+      panels.forEach(panel => { panel.hidden = panel.dataset.view !== view; });
+      buttons.forEach(button => {
+        const active = button.dataset.target === view;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-current", active ? "page" : "false");
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    buttons.forEach(button => button.addEventListener("click", () => showView(button.dataset.target)));
+    showView("farm");
+  }
+
   function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     $("save-status").textContent = "저장 완료 · " + new Date().toLocaleTimeString("ko-KR");
@@ -397,6 +413,7 @@
     $("farm-hint").textContent = "새 농장을 시작했습니다.";
   });
 
+  setupNavigation();
   render();
   setInterval(renderFarm, 1000);
   window.POTATO_GAME = {
