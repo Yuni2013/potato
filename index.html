@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#557a46">
   <title>POTATO 0.0.1</title>
-  <link rel="stylesheet" href="styles.css?v=003">
+  <link rel="stylesheet" href="styles.css?v=004">
 </head>
 <body>
   <header class="topbar">
@@ -17,31 +17,34 @@
   </header>
 
   <main>
-    <section class="panel intro">
+    <section class="panel intro" data-view="farm">
       <div><span class="version">VERSION 0.0.1</span><h2>작은 감자 농장</h2></div>
       <p>씨감자를 심고, 자라면 수확해 보세요.</p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-view="farm">
       <div class="section-heading"><div><span class="eyebrow">MY FARM</span><h2>농장</h2></div><span id="farm-count" class="muted"></span></div>
       <div id="farm" class="farm-grid" aria-label="농장 밭"></div>
       <p id="farm-hint" class="hint">씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.</p>
     </section>
 
-    <section class="panel">
-      <div class="section-heading"><div><span class="eyebrow">INVENTORY</span><h2>씨감자</h2></div></div>
+    <section class="panel" data-view="farm">
+      <div class="section-heading"><div><span class="eyebrow">SEEDS</span><h2>씨감자</h2></div></div>
       <div id="seeds" class="item-list"></div>
-      <div class="section-heading subheading"><div><h2>수확한 감자</h2></div><button id="sell-all" class="button button-secondary">모두 판매</button></div>
+    </section>
+
+    <section class="panel" data-view="inventory">
+      <div class="section-heading"><div><span class="eyebrow">HARVEST</span><h2>수확한 감자</h2></div><button id="sell-all" class="button button-secondary">모두 판매</button></div>
       <div id="harvested" class="item-list"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-view="farm">
       <div class="section-heading"><div><span class="eyebrow">FERTILIZER</span><h2>비료</h2></div><button id="fertilizer-mode" class="button button-secondary">비료 사용 선택</button></div>
       <div id="fertilizers" class="item-list"></div>
       <p class="hint">비료는 작물 하나에 한 번만 사용할 수 있습니다.</p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-view="craft">
       <div class="section-heading"><div><span class="eyebrow">CRAFTING</span><h2>조합 연구실</h2></div></div>
       <div class="craft-tabs" role="group" aria-label="조합 종류">
         <button class="item-button selected" type="button" disabled>감자 조합</button>
@@ -55,13 +58,13 @@
       <p class="hint">현재는 조합 화면의 기본 틀만 준비되어 있습니다. 레시피와 조합 결과는 아직 추가되지 않았습니다.</p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-view="inventory">
       <div class="section-heading"><div><span class="eyebrow">BYPRODUCTS</span><h2>부산물</h2></div></div>
       <div id="byproducts" class="item-list"><p class="empty-note">보유한 부산물이 없습니다.</p></div>
       <p class="hint">부산물은 비료와 별도의 특수 아이템으로 관리할 예정입니다.</p>
     </section>
 
-    <section id="developer-panel" class="panel developer-panel" hidden>
+    <section id="developer-panel" data-view="farm" class="panel developer-panel" hidden>
       <div class="section-heading"><div><span class="eyebrow">DEVELOPER</span><h2>개발자 전용 도구</h2></div><span class="dev-badge">DEV MODE</span></div>
       <p class="hint dev-warning">테스트 도구입니다. 이 정적 웹사이트에서는 주소에 ?dev=1을 입력하면 누구나 열 수 있으므로 보안 기능은 아닙니다.</p>
       <div class="dev-controls">
@@ -83,21 +86,28 @@
       <button id="dev-complete-growth" class="button button-secondary" type="button">모든 작물 성장 완료</button>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-view="shop">
       <div class="section-heading"><div><span class="eyebrow">SHOP</span><h2>상점</h2></div></div>
       <div id="shop" class="shop-list"></div>
     </section>
 
-    <section class="panel footer-panel">
+    <section class="panel footer-panel" data-view="farm">
       <div><strong>저장</strong><p id="save-status" class="muted">자동 저장 사용 중</p></div>
       <button id="reset" class="button button-danger">데이터 초기화</button>
     </section>
   </main>
 
+  <nav class="bottom-nav" aria-label="주요 메뉴">
+    <button type="button" class="nav-button active" data-target="farm"><span>🏡</span><small>농장</small></button>
+    <button type="button" class="nav-button" data-target="inventory"><span>🎒</span><small>보관함</small></button>
+    <button type="button" class="nav-button" data-target="craft"><span>🧪</span><small>조합</small></button>
+    <button type="button" class="nav-button" data-target="shop"><span>🛒</span><small>상점</small></button>
+  </nav>
+
   <footer> PОTATO 0.0.1 · 게임 진행 상황은 이 브라우저에 자동 저장됩니다.</footer>
 
   <script src="data/potatoes.js?v=002"></script>
   <script src="data/fertilizers.js?v=002"></script>
-  <script src="js/game.js?v=004"></script>
+  <script src="js/game.js?v=005"></script>
 </body>
 </html>
