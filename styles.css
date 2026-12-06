@@ -73,3 +73,20 @@ footer{text-align:center;color:#9aa493;font-size:10px;padding:4px 12px 25px}
 .dev-controls label{display:grid;gap:5px;flex:1;font-size:11px;font-weight:700;color:#65715e}
 .dev-controls input,.dev-controls select{width:100%;min-width:0;border:1px solid #dfe6d8;border-radius:9px;padding:9px;background:white;font:inherit;color:#354631}
 @media(max-width:380px){.dev-controls{align-items:stretch;flex-direction:column}.dev-controls button{width:100%}}
+
+
+/* Mobile-first tabbed dashboard */
+body{padding-bottom:82px}
+main{display:block;max-width:760px}
+main>[data-view]{margin-bottom:13px}
+main>[data-view][hidden]{display:none!important}
+.bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#ffffffed;border-top:1px solid #e3e9dc;backdrop-filter:blur(12px)}
+.nav-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:0;border-radius:12px;background:transparent;color:#84917c;font-weight:800}
+.nav-button span{font-size:20px;line-height:1.1}
+.nav-button small{font-size:10px}
+.nav-button.active{background:#eaf1e4;color:#426b36}
+@media(min-width:700px){
+  main{max-width:900px}
+  main>[data-view="farm"]#farm-panel{display:block}
+  .bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,520px);border:1px solid #e3e9dc;border-bottom:0;border-radius:16px 16px 0 0}
+}
