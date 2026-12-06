@@ -65,7 +65,7 @@
 
   function potatoVisual(potato) {
     if (!potato.image) return potato.icon;
-    return '<img src="' + potato.image + '" alt="' + potato.name + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' +
+    return '<img class="potato-image" src="' + potato.image + '" alt="' + potato.name + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' +
       '<span hidden>' + potato.icon + '</span>';
   }
 
