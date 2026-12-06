@@ -43,6 +43,7 @@
   let selectedSeedId = null;
   let selectedFertilizerId = null;
   let fertilizerMode = false;
+  let craftType = "potato";
 
   const $ = id => document.getElementById(id);
   const farmEl = $("farm");
@@ -347,15 +348,28 @@
     const selects=[$("craft-item-1"),$("craft-item-2")];
     const previous=selects.map(el=>el.value);
     const options=[];
-    potatoes.forEach(p=>{if(count(state.harvested,p.id)>0)options.push(["potato:"+p.id,p.name+" (감자) · "+count(state.harvested,p.id)+"개"]);});
-    fertilizers.forEach(f=>{if(count(state.fertilizers,f.id)>0)options.push(["fertilizer:"+f.id,f.name+" · "+count(state.fertilizers,f.id)+"개"]);});
-    Object.entries(state.byproducts).forEach(([id,n])=>{if(count(state.byproducts,id)>0)options.push(["byproduct:"+id,(byproductNames[id]||id)+" · "+n+"개"]);});
+    if(craftType==="potato") potatoes.forEach(p=>{if(count(state.harvested,p.id)>0)options.push(["potato:"+p.id,p.name+" · "+count(state.harvested,p.id)+"개"]);});
+    if(craftType==="fertilizer") fertilizers.forEach(f=>{if(count(state.fertilizers,f.id)>0)options.push(["fertilizer:"+f.id,f.name+" · "+count(state.fertilizers,f.id)+"개"]);});
+    if(craftType==="byproduct") Object.entries(state.byproducts).forEach(([id,n])=>{if(count(state.byproducts,id)>0)options.push(["byproduct:"+id,(byproductNames[id]||id)+" · "+n+"개"]);});
     selects.forEach((select,i)=>{
       select.innerHTML="";
-      if(!options.length){const o=document.createElement("option");o.value="";o.textContent="사용할 재료가 없습니다";select.appendChild(o);}
-      else {options.forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);});if(options.some(item=>item[0]===previous[i]))select.value=previous[i];}
+      const firstValue=i===1?selects[0].value:"";
+      const firstCount=firstValue?options.find(item=>item[0]===firstValue):null;
+      const available=options.filter(([value])=>!(i===1&&value===firstValue&&countForCraft(value)<2));
+      if(!available.length){const o=document.createElement("option");o.value="";o.textContent="사용할 재료가 없습니다";select.appendChild(o);}
+      else {available.forEach(([value])=>{const o=document.createElement("option");o.value=value;const remaining=countForCraft(value)-(i===1&&value===firstValue?1:0);o.textContent=craftItemName(value)+" · "+remaining+"개";select.appendChild(o);});if(available.some(item=>item[0]===previous[i]))select.value=previous[i];}
     });
-    $("craft-submit").disabled=options.length===0;
+    $("craft-submit").disabled=options.length===0||!selects[0].value||!selects[1].value;
+  }
+
+  function craftItemName(value){
+    const [type,id]=value.split(":");
+    return type==="potato"?(potatoById[id]?.name||id):type==="fertilizer"?(fertilizerById[id]?.name||id):(byproductNames[id]||id);
+  }
+  function countForCraft(value){
+    const [type,id]=value.split(":");
+    const map=type==="potato"?state.harvested:type==="fertilizer"?state.fertilizers:state.byproducts;
+    return count(map,id);
   }
 
   function consumeCraftItem(value) {
@@ -368,9 +382,7 @@
   function craftItems() {
     const a=$("craft-item-1").value,b=$("craft-item-2").value;
     if(!a||!b){$("craft-hint").textContent="조합할 재료가 부족합니다.";return;}
-    const [typeA,idA]=a.split(":");
-    const mapA=typeA==="potato"?state.harvested:typeA==="fertilizer"?state.fertilizers:state.byproducts;
-    if(a===b&&count(mapA,idA)<2){$("craft-hint").textContent="같은 재료를 두 번 선택하려면 2개 이상 필요합니다.";return;}
+    if(a===b&&countForCraft(a)<2){$("craft-hint").textContent="같은 재료를 두 번 선택하려면 2개 이상 필요합니다.";return;}
     if(!consumeCraftItem(a)||!consumeCraftItem(b)){$("craft-hint").textContent="재료 수량이 부족합니다.";render();return;}
     state.byproducts.mystery_residue=count(state.byproducts,"mystery_residue")+1;
     $("craft-hint").textContent="조합 성공! 정체불명의 부산물 1개를 얻었습니다.";
@@ -399,7 +411,9 @@
   function renderDeveloperTools() {
     const panel = $("developer-panel");
     if (!panel) return;
-    panel.hidden = !devMode;
+    panel.hidden = false;
+    const launcher = document.querySelector(".developer-launcher");
+    if (launcher) launcher.hidden = !devMode;
     if (!devMode || panel.dataset.ready) return;
     $("dev-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
@@ -447,6 +461,18 @@
 
   $("sell-all").addEventListener("click", sellAll);
   $("craft-submit").addEventListener("click", craftItems);
+  $("craft-item-1").addEventListener("change", renderCraftOptions);
+  document.querySelectorAll("[data-craft-type]").forEach(button=>button.addEventListener("click",()=>{
+    craftType=button.dataset.craftType;
+    document.querySelectorAll("[data-craft-type]").forEach(tab=>{
+      const active=tab===button;tab.classList.toggle("selected",active);tab.setAttribute("aria-pressed",String(active));
+    });
+    $("craft-hint").textContent="선택한 종류의 재료 두 개를 조합합니다.";
+    renderCraftOptions();
+  }));
+  $("open-developer").addEventListener("click",()=>{if(devMode)$("developer-dialog").showModal();});
+  $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
+  $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
   if (devMode) setupDeveloperTools();
   $("fertilizer-mode").addEventListener("click", () => {
     fertilizerMode = !fertilizerMode;
