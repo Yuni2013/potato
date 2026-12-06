@@ -51,7 +51,8 @@
   const fertilizersEl = $("fertilizers");
   const shopEl = $("shop");
   const devMode = new URLSearchParams(location.search).get("dev") === "1";
-  const byproductNames = { test_byproduct: "테스트 부산물" };
+  if (devMode) document.body.classList.add("dev-mode");
+  const byproductNames = { test_byproduct: "테스트 부산물", mystery_residue: "정체불명의 부산물" };
 
   function setupNavigation() {
     const buttons = [...document.querySelectorAll(".nav-button")];
@@ -103,6 +104,7 @@
     renderSeeds();
     renderHarvested();
     renderFertilizers();
+    renderCraftOptions();
     renderShop();
     renderByproducts();
     renderDeveloperTools();
@@ -170,7 +172,13 @@
     items.forEach(potato => {
       const row = document.createElement("div");
       row.className = "item-row";
-      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>판매 가격: ' + potato.sellPrice + ' 코인</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
+      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>개당 판매 가격: ' + potato.sellPrice + ' 코인</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
+      const sellButton = document.createElement("button");
+      sellButton.className = "item-button";
+      sellButton.type = "button";
+      sellButton.textContent = "1개 판매";
+      sellButton.addEventListener("click", () => sellOne(potato.id));
+      row.appendChild(sellButton);
       harvestedEl.appendChild(row);
     });
   }
@@ -325,6 +333,50 @@
   }
 
 
+
+  function sellOne(id) {
+    const potato=potatoById[id];
+    if(!potato || count(state.harvested,id)<1) return;
+    changeCount("harvested",id,-1);
+    state.coins+=potato.sellPrice;
+    $("farm-hint").textContent=potato.name+" 1개를 판매해 "+potato.sellPrice+"코인을 얻었습니다.";
+    save(); render();
+  }
+
+  function renderCraftOptions() {
+    const selects=[$("craft-item-1"),$("craft-item-2")];
+    const previous=selects.map(el=>el.value);
+    const options=[];
+    potatoes.forEach(p=>{if(count(state.harvested,p.id)>0)options.push(["potato:"+p.id,p.name+" (감자) · "+count(state.harvested,p.id)+"개"]);});
+    fertilizers.forEach(f=>{if(count(state.fertilizers,f.id)>0)options.push(["fertilizer:"+f.id,f.name+" · "+count(state.fertilizers,f.id)+"개"]);});
+    Object.entries(state.byproducts).forEach(([id,n])=>{if(count(state.byproducts,id)>0)options.push(["byproduct:"+id,(byproductNames[id]||id)+" · "+n+"개"]);});
+    selects.forEach((select,i)=>{
+      select.innerHTML="";
+      if(!options.length){const o=document.createElement("option");o.value="";o.textContent="사용할 재료가 없습니다";select.appendChild(o);}
+      else {options.forEach(([value,label])=>{const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);});if(options.some(item=>item[0]===previous[i]))select.value=previous[i];}
+    });
+    $("craft-submit").disabled=options.length===0;
+  }
+
+  function consumeCraftItem(value) {
+    const [type,id]=value.split(":");
+    const mapName=type==="potato"?"harvested":type==="fertilizer"?"fertilizers":type==="byproduct"?"byproducts":null;
+    if(!mapName||count(state[mapName],id)<1)return false;
+    changeCount(mapName,id,-1);return true;
+  }
+
+  function craftItems() {
+    const a=$("craft-item-1").value,b=$("craft-item-2").value;
+    if(!a||!b){$("craft-hint").textContent="조합할 재료가 부족합니다.";return;}
+    const [typeA,idA]=a.split(":");
+    const mapA=typeA==="potato"?state.harvested:typeA==="fertilizer"?state.fertilizers:state.byproducts;
+    if(a===b&&count(mapA,idA)<2){$("craft-hint").textContent="같은 재료를 두 번 선택하려면 2개 이상 필요합니다.";return;}
+    if(!consumeCraftItem(a)||!consumeCraftItem(b)){$("craft-hint").textContent="재료 수량이 부족합니다.";render();return;}
+    state.byproducts.mystery_residue=count(state.byproducts,"mystery_residue")+1;
+    $("craft-hint").textContent="조합 성공! 정체불명의 부산물 1개를 얻었습니다.";
+    save();render();
+  }
+
   function renderByproducts() {
     const el = $("byproducts");
     if (!el) return;
@@ -394,6 +446,7 @@
   }
 
   $("sell-all").addEventListener("click", sellAll);
+  $("craft-submit").addEventListener("click", craftItems);
   if (devMode) setupDeveloperTools();
   $("fertilizer-mode").addEventListener("click", () => {
     fertilizerMode = !fertilizerMode;
