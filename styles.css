@@ -92,3 +92,13 @@ main>[data-view][hidden]{display:none!important}
 }
 
 .developer-panel{display:none!important}body.dev-mode .developer-panel:not([hidden]){display:block!important}.craft-controls{display:grid;gap:10px}.craft-controls label{display:grid;gap:5px;font-size:12px;font-weight:700;color:#65715e}.craft-controls select{width:100%;border:1px solid #dfe6d8;border-radius:9px;padding:11px;background:white;font:inherit;color:#354631}.craft-controls button{min-height:42px}
+
+
+/* Developer tools popup */
+.developer-launcher{display:none}
+body.dev-mode .developer-launcher:not([hidden]){display:block}
+.developer-dialog{width:min(92vw,560px);max-height:85dvh;overflow:auto;border:0;border-radius:18px;padding:0;background:transparent;box-shadow:0 18px 60px #17231255}
+.developer-dialog::backdrop{background:#18231599;backdrop-filter:blur(3px)}
+.developer-dialog .developer-panel{display:block!important;padding:18px;border:1px solid #e7c98c;background:#fffdf7}
+.dialog-close{width:100%;margin-top:14px}
+.craft-tabs button[aria-pressed="true"]{background:#dbe9d1;color:#36552b;outline:2px solid #8eaf78}
