@@ -63,6 +63,12 @@
     map[id] = Math.max(0, count(map, id) + amount);
   }
 
+  function potatoVisual(potato) {
+    if (!potato.image) return potato.icon;
+    return '<img src="' + potato.image + '" alt="' + potato.name + '" onerror="this.hidden=true;this.nextElementSibling.hidden=false">' +
+      '<span hidden>' + potato.icon + '</span>';
+  }
+
   function growthInfo(crop, now = Date.now()) {
     const total = Math.max(1, crop.growthMs);
     const elapsed = Math.max(0, now - crop.plantedAt);
@@ -99,7 +105,7 @@
         } else {
           const info = growthInfo(crop, now);
           const pct = Math.floor(info.progress * 100);
-          button.innerHTML = '<span class="plot-top"><span>밭 ' + (index + 1) + '</span><span>' + (crop.fertilizerId ? "비료 사용함" : "재배 중") + '</span></span><span class="crop-icon">' + potato.icon + '</span><span class="crop-name">' + potato.name + '</span><span class="progress"><span style="width:' + pct + '%"></span></span><span class="plot-status">' + (info.ready ? "수확 가능 · 눌러서 수확" : "성장 " + pct + "% · " + formatTime(info.remaining)) + '</span>';
+          button.innerHTML = '<span class="plot-top"><span>밭 ' + (index + 1) + '</span><span>' + (crop.fertilizerId ? "비료 사용함" : "재배 중") + '</span></span><span class="crop-icon">' + potatoVisual(potato) + '</span><span class="crop-name">' + potato.name + '</span><span class="progress"><span style="width:' + pct + '%"></span></span><span class="plot-status">' + (info.ready ? "수확 가능 · 눌러서 수확" : "성장 " + pct + "% · " + formatTime(info.remaining)) + '</span>';
         }
       }
       button.addEventListener("click", () => onPlotClick(index));
@@ -117,7 +123,7 @@
     available.forEach(potato => {
       const row = document.createElement("div");
       row.className = "item-row";
-      row.innerHTML = '<span class="item-icon">' + potato.icon + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>' + potato.description + '</small></span><span class="item-count">× ' + count(state.seeds, potato.id) + '</span>';
+      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>' + potato.description + '</small></span><span class="item-count">× ' + count(state.seeds, potato.id) + '</span>';
       const button = document.createElement("button");
       button.className = "item-button" + (selectedSeedId === potato.id && !fertilizerMode ? " selected" : "");
       button.textContent = selectedSeedId === potato.id && !fertilizerMode ? "선택됨" : "심기 선택";
