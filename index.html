@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#557a46">
-  <title>POTATO 0.2.4</title>
-  <link rel="stylesheet" href="styles.css?v=008">
+  <title>POTATO 0.2.5</title>
+  <link rel="stylesheet" href="styles.css?v=009">
 </head>
 <body>
   <header class="topbar">
@@ -13,12 +13,12 @@
       <p class="eyebrow">POTATO · prototype</p>
       <h1>🥔 POTATO</h1>
     </div>
-    <div class="money"><span>보유 코인</span><strong id="coins">0</strong> 🪙</div>
+    <div class="topbar-actions"><button id="open-developer" class="dev-fab" type="button" aria-label="개발자 도구 열기" title="개발자 도구" hidden>🛠️</button><div class="money"><span>보유 코인</span><strong id="coins">0</strong> 🪙</div></div>
   </header>
 
   <main>
     <section class="panel intro" data-view="farm">
-      <div><span class="version">VERSION 0.2.4</span><h2>작은 감자 농장</h2></div>
+      <div><span class="version">VERSION 0.2.5</span><h2>작은 감자 농장</h2></div>
       <p>씨감자를 심고, 자라면 수확해 보세요.</p>
     </section>
 
@@ -57,7 +57,7 @@
           <span class="craft-plus">+</span>
           <button class="craft-slot" id="craft-slot-2" type="button" aria-label="두 번째 재료 선택"><small>두 번째 재료</small><span class="slot-visual">＋</span><strong>선택하기</strong></button>
           <span class="craft-arrow">→</span>
-          <div class="craft-slot craft-result"><small>결과</small><span class="slot-visual">❔</span><strong>미정</strong></div>
+          <button id="craft-result-button" class="craft-slot craft-result" type="button" disabled aria-label="조합 결과 받기"><small>결과</small><span class="slot-visual">❔</span><strong>조합 전</strong></button>
         </div>
         <p id="craft-hint" class="hint">아래 재료를 눌러 두 칸을 채우세요. 선택한 재료 칸을 누르면 취소됩니다.</p>
         <div class="craft-inventory-heading"><strong id="craft-inventory-title">보유 감자</strong><small>재료를 눌러 선택</small></div>
@@ -77,9 +77,6 @@
       <p class="hint">부산물은 비료와 별도의 특수 아이템으로 관리할 예정입니다.</p>
     </section>
 
-    <section class="panel developer-launcher" data-view="farm" hidden>
-      <div class="section-heading"><div><span class="eyebrow">DEVELOPER</span><h2>개발자 도구</h2></div><button id="open-developer" class="button button-secondary" type="button">팝업 열기</button></div>
-    </section>
     <dialog id="developer-dialog" class="developer-dialog">
       <section id="developer-panel" class="panel developer-panel">
       <div class="section-heading"><div><span class="eyebrow">DEVELOPER</span><h2>개발자 전용 도구</h2></div><span class="dev-badge">DEV MODE</span></div>
@@ -132,9 +129,14 @@
       <div class="profile-card"><div class="profile-avatar">🥔</div><div><span class="profile-label">FARMER</span><strong>농장주</strong><p class="muted">POTATO 농장</p></div></div>
       <div class="profile-stats">
         <div><span>🪙 보유 코인</span><strong id="profile-coins">0</strong></div>
-        <div><span>🌱 보유 씨감자</span><strong id="profile-seeds">0</strong></div>
-        <div><span>🥔 수확한 감자</span><strong id="profile-harvested">0</strong></div>
-        <div><span>🌿 재배 중인 작물</span><strong id="profile-crops">0</strong></div>
+        <div><span>🥔 발견 감자</span><strong id="profile-discovered">0</strong></div>
+        <div><span>🧪 조합</span><strong id="profile-crafts">0</strong></div>
+        <div><span>🌾 수확</span><strong id="profile-harvests">0</strong></div>
+        <div><span>🛒 구매</span><strong id="profile-purchases">0</strong></div>
+      </div>
+      <div class="profile-shortcuts">
+        <button id="open-collection" class="profile-shortcut" type="button"><span>📖</span><strong>도감</strong><small>준비 중</small></button>
+        <button id="open-achievements" class="profile-shortcut" type="button"><span>🏆</span><strong>업적</strong><small>준비 중</small></button>
       </div>
     </section>
 
@@ -153,10 +155,10 @@
     <button type="button" class="nav-button" data-target="profile"><span>👤</span><small>프로필</small></button>
   </nav>
 
-  <footer> POTATO 0.2.4 · 게임 진행 상황은 이 브라우저에 자동 저장됩니다.</footer>
+  <footer> POTATO 0.2.5 · 게임 진행 상황은 이 브라우저에 자동 저장됩니다.</footer>
 
   <script src="data/potatoes.js?v=002"></script>
   <script src="data/fertilizers.js?v=002"></script>
-  <script src="js/game.js?v=009"></script>
+  <script src="js/game.js?v=010"></script>
 </body>
 </html>
