@@ -203,7 +203,7 @@
     items.forEach(potato => {
       const row = document.createElement("div");
       row.className = "item-row";
-      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>개당 판매 가격: ' + potato.sellPrice + ' 코인</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
+      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + '</strong><small>개당 판매 가격: ' + potato.sellPrice + ' PT</small></span><span class="item-count">× ' + count(state.harvested, potato.id) + '</span>';
       const sellButton = document.createElement("button");
       sellButton.className = "item-button";
       sellButton.type = "button";
@@ -246,7 +246,7 @@
     potatoes.filter(potato => state.unlockedShopPotatoes.includes(potato.id)).forEach(potato => {
       const row = document.createElement("div");
       row.className = "shop-row";
-      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' 코인</small></span>';
+      row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' PT</small></span>';
       const button = document.createElement("button");
       button.className = "item-button";
       button.textContent = "구매";
@@ -257,7 +257,7 @@
     fertilizers.forEach(fertilizer => {
       const row = document.createElement("div");
       row.className = "shop-row";
-      row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.price + ' 코인</small></span>';
+      row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.price + ' PT</small></span>';
       const button = document.createElement("button");
       button.className = "item-button";
       button.textContent = "구매";
@@ -282,7 +282,7 @@
       } else if (unlocked) {
         card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>상점 등록이 완료되었습니다.</p><div class="research-cost">연구 완료</div><button class="item-button" type="button" disabled>등록 완료</button>';
       } else {
-        card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>감자 1개와 100 코인을 사용해 상점에 등록합니다.</p><div class="research-cost">필요 재료: ' + potato.name + ' × 1 · 100 코인<br>보유 감자: ' + owned + '개</div>';
+        card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>감자 1개와 100 PT를 사용해 상점에 등록합니다.</p><div class="research-cost">필요 재료: ' + potato.name + ' × 1 · 100 PT<br>보유 감자: ' + owned + '개</div>';
         const button = document.createElement("button");
         button.className = "item-button";
         button.type = "button";
@@ -299,7 +299,7 @@
     const potato = potatoById[id];
     if (!potato || !state.stats.discoveredPotatoes.includes(id) || state.unlockedShopPotatoes.includes(id)) return;
     if (count(state.harvested, id) < 1 || state.coins < 100) {
-      $("farm-hint").textContent = "연구에는 해당 감자 1개와 100 코인이 필요합니다.";
+      $("farm-hint").textContent = "연구에는 해당 감자 1개와 100 PT가 필요합니다.";
       return;
     }
     changeCount("harvested", id, -1);
@@ -335,7 +335,7 @@
 
   function buy(inventory, id, price) {
     if (state.coins < price) {
-      alert("코인이 부족합니다.");
+      alert("PT가 부족합니다.");
       return;
     }
     state.coins -= price;
@@ -440,7 +440,7 @@
     }
     state.stats.sales += soldCount;
     state.coins += total;
-    $("farm-hint").textContent = "감자를 판매해 " + total + "코인을 얻었습니다.";
+    $("farm-hint").textContent = "감자를 판매해 " + total + " PT를 얻었습니다.";
     save();
     render();
   }
@@ -452,7 +452,7 @@
     if(!potato || count(state.harvested,id)<1) return;
     changeCount("harvested",id,-1);
     state.coins+=potato.sellPrice;
-    $("farm-hint").textContent=potato.name+" 1개를 판매해 "+potato.sellPrice+"코인을 얻었습니다.";
+    $("farm-hint").textContent=potato.name+" 1개를 판매해 "+potato.sellPrice+" PT를 얻었습니다.";
     save(); render();
   }
 
@@ -622,7 +622,7 @@
   function setupDeveloperTools() {
     $("dev-add-coins").addEventListener("click", () => {
       const amount = Math.floor(Number($("dev-coins").value));
-      if (!Number.isFinite(amount) || amount < 1) return alert("1 이상의 코인을 입력하세요.");
+      if (!Number.isFinite(amount) || amount < 1) return alert("1 이상의 PT를 입력하세요.");
       state.coins += amount;
       save(); render();
     });
