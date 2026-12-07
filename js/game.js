@@ -15,6 +15,8 @@
     harvested: {},
     fertilizers: {},
     byproducts: {},
+    stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0 },
+    pendingCraftResult: null,
     discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
     field: Array.from({ length: FIELD_SIZE }, () => null)
   });
@@ -31,6 +33,14 @@
         seeds: { ...fresh.seeds, ...(saved.seeds || {}) },
         harvested: { ...(saved.harvested || {}) },
         fertilizers: { ...(saved.fertilizers || {}) },
+        byproducts: { ...(saved.byproducts || {}) },
+        stats: {
+          discoveredPotatoes: [...new Set(["basic", ...((saved.stats && saved.stats.discoveredPotatoes) || [])])],
+          crafts: Math.max(0, Number(saved.stats?.crafts || 0)),
+          harvests: Math.max(0, Number(saved.stats?.harvests || 0)),
+          purchases: Math.max(0, Number(saved.stats?.purchases || 0))
+        },
+        pendingCraftResult: saved.pendingCraftResult || null,
         field: Array.from({ length: FIELD_SIZE }, (_, i) => saved.field?.[i] || null)
       };
     } catch (error) {
@@ -85,6 +95,10 @@
   function changeCount(mapName, id, amount) {
     const map = state[mapName];
     map[id] = Math.max(0, count(map, id) + amount);
+  }
+
+  function discoverPotato(id) {
+    if (potatoById[id] && !state.stats.discoveredPotatoes.includes(id)) state.stats.discoveredPotatoes.push(id);
   }
 
   function potatoVisual(potato) {
@@ -244,9 +258,10 @@
   function renderProfile() {
     const total = map => Object.values(map).reduce((sum, amount) => sum + count({ value: amount }, "value"), 0);
     $("profile-coins").textContent = state.coins.toLocaleString("ko-KR");
-    $("profile-seeds").textContent = total(state.seeds).toLocaleString("ko-KR");
-    $("profile-harvested").textContent = total(state.harvested).toLocaleString("ko-KR");
-    $("profile-crops").textContent = state.field.filter(Boolean).length.toLocaleString("ko-KR");
+    $("profile-discovered").textContent = state.stats.discoveredPotatoes.length.toLocaleString("ko-KR");
+    $("profile-crafts").textContent = state.stats.crafts.toLocaleString("ko-KR");
+    $("profile-harvests").textContent = state.stats.harvests.toLocaleString("ko-KR");
+    $("profile-purchases").textContent = state.stats.purchases.toLocaleString("ko-KR");
   }
 
   function setupShopTabs() {
@@ -270,6 +285,8 @@
     }
     state.coins -= price;
     changeCount(inventory, id, 1);
+    state.stats.purchases += 1;
+    if (inventory === "seeds") discoverPotato(id);
     save();
     render();
   }
@@ -306,6 +323,8 @@
     const info = growthInfo(crop);
     if (info.ready) {
       changeCount("harvested", crop.potatoId, 1);
+      state.stats.harvests += 1;
+      discoverPotato(crop.potatoId);
       state.field[index] = null;
       $("farm-hint").textContent = "수확 완료! 감자 1개를 얻었습니다.";
       save();
@@ -402,9 +421,34 @@
       slot.classList.add("filled");
       slot.innerHTML = '<small>' + (index === 0 ? "첫 번째 재료" : "두 번째 재료") + '</small><span class="slot-visual">' + visual + '</span><strong>' + (item?.name || craftItemName(value)) + '</strong>';
     });
-    const ready = selectedCraftItems.every(Boolean);
+    const ready = selectedCraftItems.every(Boolean) && !state.pendingCraftResult;
     $("craft-submit").disabled = !ready;
-    $("craft-submit").textContent = ready ? "조합하기" : "재료를 선택하세요";
+    $("craft-submit").textContent = state.pendingCraftResult ? "결과를 먼저 획득하세요" : ready ? "조합하기" : "재료를 선택하세요";
+    renderCraftResult();
+  }
+
+  function renderCraftResult() {
+    const button = $("craft-result-button");
+    const pending = state.pendingCraftResult;
+    button.classList.toggle("claimable", Boolean(pending));
+    button.classList.toggle("claimed", !pending);
+    button.disabled = !pending;
+    if (pending) {
+      button.innerHTML = '<small>결과 · 획득 가능</small><span class="slot-visual">🧩</span><strong>' + (byproductNames[pending.id] || pending.name) + '</strong>';
+    } else {
+      button.innerHTML = '<small>결과</small><span class="slot-visual">❔</span><strong>조합 전</strong>';
+    }
+  }
+
+  function claimCraftResult() {
+    const result = state.pendingCraftResult;
+    if (!result) return;
+    state.byproducts[result.id] = count(state.byproducts, result.id) + 1;
+    state.stats.crafts += 1;
+    state.pendingCraftResult = null;
+    $("craft-hint").textContent = (byproductNames[result.id] || result.name) + "을(를) 획득했습니다!";
+    save();
+    render();
   }
 
   function renderCraftInventory() {
@@ -468,9 +512,10 @@
     const [a,b]=selectedCraftItems;
     if(!a||!b){$("craft-hint").textContent="조합할 재료가 부족합니다.";return;}
     if(a===b&&countForCraft(a)<2){$("craft-hint").textContent="같은 재료를 두 번 선택하려면 2개 이상 필요합니다.";return;}
+    if (state.pendingCraftResult) { $("craft-hint").textContent = "먼저 이전 조합 결과를 획득하세요."; return; }
     if(!consumeCraftItem(a)||!consumeCraftItem(b)){$("craft-hint").textContent="재료 수량이 부족합니다.";render();return;}
-    state.byproducts.mystery_residue=count(state.byproducts,"mystery_residue")+1;
-    $("craft-hint").textContent="조합 성공! 정체불명의 부산물 1개를 얻었습니다.";
+    state.pendingCraftResult = { id: "mystery_residue", name: "정체불명의 부산물" };
+    $("craft-hint").textContent="조합 완료! 오른쪽 결과 칸을 눌러 아이템을 획득하세요.";
     selectedCraftItems=[null,null];
     save();render();
   }
@@ -517,6 +562,7 @@
       const id = $("dev-potato").value;
       if (!potatoById[id]) return;
       changeCount("seeds", id, 1);
+      discoverPotato(id);
       save(); render();
     });
     $("dev-add-fertilizer").addEventListener("click", () => {
@@ -547,6 +593,7 @@
 
   $("sell-all").addEventListener("click", sellAll);
   $("craft-submit").addEventListener("click", craftItems);
+  $("craft-result-button").addEventListener("click", claimCraftResult);
   $("craft-slot-1").addEventListener("click", () => clearCraftSlot(0));
   $("craft-slot-2").addEventListener("click", () => clearCraftSlot(1));
   document.querySelectorAll("[data-craft-type]").forEach(button=>button.addEventListener("click",()=>{
@@ -558,7 +605,10 @@
     $("craft-hint").textContent="선택한 종류의 재료 두 개를 조합합니다.";
     renderCraftInventory();
   }));
+  $("open-developer").hidden = !devMode;
   $("open-developer").addEventListener("click",()=>{if(devMode)$("developer-dialog").showModal();});
+  $("open-collection").addEventListener("click",()=>alert("도감 기능은 준비 중입니다."));
+  $("open-achievements").addEventListener("click",()=>alert("업적 기능은 준비 중입니다."));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
   $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
   if (devMode) setupDeveloperTools();
