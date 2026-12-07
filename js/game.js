@@ -50,7 +50,8 @@
   const seedsEl = $("seeds");
   const harvestedEl = $("harvested");
   const fertilizersEl = $("fertilizers");
-  const shopEl = $("shop");
+  const shopPotatoesEl = $("shop-potatoes");
+  const shopFertilizersEl = $("shop-fertilizers");
   const devMode = new URLSearchParams(location.search).get("dev") === "1";
   if (devMode) document.body.classList.add("dev-mode");
   const byproductNames = { test_byproduct: "테스트 부산물", mystery_residue: "정체불명의 부산물" };
@@ -107,6 +108,7 @@
     renderFertilizers();
     renderCraftOptions();
     renderShop();
+    renderProfile();
     renderByproducts();
     renderDeveloperTools();
     $("fertilizer-mode").classList.toggle("selected", fertilizerMode);
@@ -211,7 +213,8 @@
   }
 
   function renderShop() {
-    shopEl.innerHTML = "";
+    shopPotatoesEl.innerHTML = "";
+    shopFertilizersEl.innerHTML = "";
     potatoes.forEach(potato => {
       const row = document.createElement("div");
       row.className = "shop-row";
@@ -221,7 +224,7 @@
       button.textContent = "구매";
       button.addEventListener("click", () => buy("seeds", potato.id, potato.seedPrice));
       row.appendChild(button);
-      shopEl.appendChild(row);
+      shopPotatoesEl.appendChild(row);
     });
     fertilizers.forEach(fertilizer => {
       const row = document.createElement("div");
@@ -232,8 +235,30 @@
       button.textContent = "구매";
       button.addEventListener("click", () => buy("fertilizers", fertilizer.id, fertilizer.price));
       row.appendChild(button);
-      shopEl.appendChild(row);
+      shopFertilizersEl.appendChild(row);
     });
+  }
+
+  function renderProfile() {
+    const total = map => Object.values(map).reduce((sum, amount) => sum + count({ value: amount }, "value"), 0);
+    $("profile-coins").textContent = state.coins.toLocaleString("ko-KR");
+    $("profile-seeds").textContent = total(state.seeds).toLocaleString("ko-KR");
+    $("profile-harvested").textContent = total(state.harvested).toLocaleString("ko-KR");
+    $("profile-crops").textContent = state.field.filter(Boolean).length.toLocaleString("ko-KR");
+  }
+
+  function setupShopTabs() {
+    const tabs = [...document.querySelectorAll("[data-shop-type]")];
+    const panels = [...document.querySelectorAll("[data-shop-panel]")];
+    tabs.forEach(tab => tab.addEventListener("click", () => {
+      const type = tab.dataset.shopType;
+      tabs.forEach(item => {
+        const active = item === tab;
+        item.classList.toggle("selected", active);
+        item.setAttribute("aria-pressed", String(active));
+      });
+      panels.forEach(panel => { panel.hidden = panel.dataset.shopPanel !== type; });
+    }));
   }
 
   function buy(inventory, id, price) {
@@ -493,6 +518,7 @@
   });
 
   setupNavigation();
+  setupShopTabs();
   render();
   setInterval(renderFarm, 1000);
   window.POTATO_GAME = {
