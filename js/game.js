@@ -17,6 +17,7 @@
     byproducts: {},
     stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0 },
     unlockedShopPotatoes: ["basic"],
+    mutationChancePct: 5,
     pendingCraftResult: null,
     discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
     field: Array.from({ length: FIELD_SIZE }, () => null)
@@ -36,6 +37,7 @@
         fertilizers: { ...(saved.fertilizers || {}) },
         byproducts: { ...(saved.byproducts || {}) },
         unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id]))])],
+        mutationChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.mutationChancePct)) ? Number(saved.mutationChancePct) : fresh.mutationChancePct)),
         stats: {
           discoveredPotatoes: [...new Set(["basic", ...((saved.stats && saved.stats.discoveredPotatoes) || [])])],
           crafts: Math.max(0, Number(saved.stats?.crafts || 0)),
@@ -101,6 +103,13 @@
 
   function discoverPotato(id) {
     if (potatoById[id] && !state.stats.discoveredPotatoes.includes(id)) state.stats.discoveredPotatoes.push(id);
+  }
+
+  function rollHarvestPotatoId(originalId) {
+    if (originalId !== "basic" || potatoes.length < 2) return originalId;
+    if (Math.random() * 100 >= state.mutationChancePct) return originalId;
+    const mutationTargets = potatoes.filter(p => p.id !== "basic");
+    return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
   }
 
   function potatoVisual(potato) {
@@ -368,11 +377,15 @@
 
     const info = growthInfo(crop);
     if (info.ready) {
-      changeCount("harvested", crop.potatoId, 1);
+      const harvestedPotatoId = rollHarvestPotatoId(crop.potatoId);
+      changeCount("harvested", harvestedPotatoId, 1);
       state.stats.harvests += 1;
-      discoverPotato(crop.potatoId);
+      discoverPotato(harvestedPotatoId);
       state.field[index] = null;
-      $("farm-hint").textContent = "수확 완료! 감자 1개를 얻었습니다.";
+      const harvestedPotato = potatoById[harvestedPotatoId];
+      $("farm-hint").textContent = harvestedPotatoId === crop.potatoId
+        ? "수확 완료! " + harvestedPotato.name + " 1개를 얻었습니다."
+        : "변이 발생! " + harvestedPotato.name + " 1개를 얻었습니다.";
       save();
       render();
       return;
@@ -601,6 +614,8 @@
     if (!devMode || panel.dataset.ready) return;
     $("dev-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
+    $("dev-mutation-chance").value = String(state.mutationChancePct);
+    $("dev-mutation-current").textContent = state.mutationChancePct + "%";
     panel.dataset.ready = "1";
   }
 
@@ -622,6 +637,13 @@
       const id = $("dev-fertilizer").value;
       if (!fertilizerById[id]) return;
       changeCount("fertilizers", id, 1);
+      save(); render();
+    });
+    $("dev-set-mutation-chance").addEventListener("click", () => {
+      const chance = Number($("dev-mutation-chance").value);
+      if (!Number.isFinite(chance) || chance < 0 || chance > 100) return alert("변이 확률은 0~100 사이로 입력하세요.");
+      state.mutationChancePct = chance;
+      $("dev-mutation-current").textContent = chance + "%";
       save(); render();
     });
     $("dev-add-byproduct").addEventListener("click", () => {
