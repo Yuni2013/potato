@@ -16,6 +16,7 @@
     fertilizers: {},
     byproducts: {},
     stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0 },
+    unlockedShopPotatoes: ["basic"],
     pendingCraftResult: null,
     discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
     field: Array.from({ length: FIELD_SIZE }, () => null)
@@ -34,6 +35,7 @@
         harvested: { ...(saved.harvested || {}) },
         fertilizers: { ...(saved.fertilizers || {}) },
         byproducts: { ...(saved.byproducts || {}) },
+        unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id]))])],
         stats: {
           discoveredPotatoes: [...new Set(["basic", ...((saved.stats && saved.stats.discoveredPotatoes) || [])])],
           crafts: Math.max(0, Number(saved.stats?.crafts || 0)),
@@ -124,6 +126,7 @@
     renderCraftInventory();
     renderCraftSlots();
     renderShop();
+    renderResearch();
     renderProfile();
     renderByproducts();
     renderDeveloperTools();
@@ -231,7 +234,7 @@
   function renderShop() {
     shopPotatoesEl.innerHTML = "";
     shopFertilizersEl.innerHTML = "";
-    potatoes.forEach(potato => {
+    potatoes.filter(potato => state.unlockedShopPotatoes.includes(potato.id)).forEach(potato => {
       const row = document.createElement("div");
       row.className = "shop-row";
       row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' 코인</small></span>';
@@ -253,6 +256,49 @@
       row.appendChild(button);
       shopFertilizersEl.appendChild(row);
     });
+  }
+
+  function renderResearch() {
+    const grid = document.querySelector(".research-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    potatoes.forEach(potato => {
+      const discovered = state.stats.discoveredPotatoes.includes(potato.id);
+      const unlocked = state.unlockedShopPotatoes.includes(potato.id);
+      const owned = count(state.harvested, potato.id);
+      const card = document.createElement("article");
+      card.className = "research-card potato-research-card";
+      if (!discovered) {
+        card.innerHTML = '<span class="research-mystery">❔</span><strong>?</strong><p>아직 발견하지 못한 감자입니다.</p><div class="research-cost">연구 재료: ? · 비용: ?</div><button class="item-button" type="button" disabled>미발견</button>';
+      } else if (unlocked) {
+        card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>상점 등록이 완료되었습니다.</p><div class="research-cost">연구 완료</div><button class="item-button" type="button" disabled>등록 완료</button>';
+      } else {
+        card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>감자 1개와 100 코인을 사용해 상점에 등록합니다.</p><div class="research-cost">필요 재료: ' + potato.name + ' × 1 · 100 코인<br>보유 감자: ' + owned + '개</div>';
+        const button = document.createElement("button");
+        button.className = "item-button";
+        button.type = "button";
+        button.textContent = "연구하기";
+        button.disabled = owned < 1 || state.coins < 100;
+        button.addEventListener("click", () => researchPotato(potato.id));
+        card.appendChild(button);
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function researchPotato(id) {
+    const potato = potatoById[id];
+    if (!potato || !state.stats.discoveredPotatoes.includes(id) || state.unlockedShopPotatoes.includes(id)) return;
+    if (count(state.harvested, id) < 1 || state.coins < 100) {
+      $("farm-hint").textContent = "연구에는 해당 감자 1개와 100 코인이 필요합니다.";
+      return;
+    }
+    changeCount("harvested", id, -1);
+    state.coins -= 100;
+    state.unlockedShopPotatoes.push(id);
+    save();
+    render();
+    $("farm-hint").textContent = potato.name + " 상점 등록 연구를 완료했습니다.";
   }
 
   function renderProfile() {
@@ -350,9 +396,13 @@
       $("farm-hint").textContent = "사용할 비료가 없습니다.";
       return;
     }
-    const remaining = growthInfo(crop).remaining;
-    crop.plantedAt = Date.now();
-    crop.growthMs = Math.max(1000, remaining * fertilizer.growthMultiplier);
+    const now = Date.now();
+    const info = growthInfo(crop, now);
+    const progress = info.progress;
+    const newRemaining = Math.max(1000, info.remaining * fertilizer.growthMultiplier);
+    const newTotal = Math.max(1000, progress * newRemaining / Math.max(0.000001, 1 - progress) + newRemaining);
+    crop.growthMs = newTotal;
+    crop.plantedAt = now - progress * newTotal;
     crop.fertilizerId = fertilizer.id;
     changeCount("fertilizers", fertilizer.id, -1);
     fertilizerMode = false;
