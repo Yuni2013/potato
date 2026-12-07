@@ -364,15 +364,18 @@
 
   function sellAll() {
     let total = 0;
+    let soldCount = 0;
     potatoes.forEach(p => {
       const amount = count(state.harvested, p.id);
       total += amount * p.sellPrice;
+      soldCount += amount;
       state.harvested[p.id] = 0;
     });
     if (!total) {
       $("farm-hint").textContent = "판매할 감자가 없습니다.";
       return;
     }
+    state.stats.sales += soldCount;
     state.coins += total;
     $("farm-hint").textContent = "감자를 판매해 " + total + "코인을 얻었습니다.";
     save();
