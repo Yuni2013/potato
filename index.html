@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#557a46">
-  <title>POTATO 0.2.2</title>
+  <title>POTATO 0.2.3</title>
   <link rel="stylesheet" href="styles.css?v=007">
 </head>
 <body>
@@ -18,7 +18,7 @@
 
   <main>
     <section class="panel intro" data-view="farm">
-      <div><span class="version">VERSION 0.2.2</span><h2>작은 감자 농장</h2></div>
+      <div><span class="version">VERSION 0.2.3</span><h2>작은 감자 농장</h2></div>
       <p>씨감자를 심고, 자라면 수확해 보세요.</p>
     </section>
 
@@ -92,9 +92,37 @@
       </section>
     </dialog>
 
+    <section class="panel" data-view="research">
+      <div class="section-heading"><div><span class="eyebrow">RESEARCH</span><h2>연구소</h2></div></div>
+      <p class="hint research-intro">연구를 통해 새로운 상품과 편의 기능을 해금하고 재배 효율을 높일 수 있습니다.</p>
+      <div class="research-grid">
+        <article class="research-card"><span>🥔</span><strong>감자 연구</strong><p>새로운 감자와 씨감자를 해금합니다.</p></article>
+        <article class="research-card"><span>🧪</span><strong>비료 연구</strong><p>새로운 비료를 해금합니다.</p></article>
+        <article class="research-card"><span>⚙️</span><strong>편의 연구</strong><p>일괄 수확·일괄 판매 등 편의 기능을 해금합니다.</p></article>
+        <article class="research-card"><span>🌱</span><strong>재배 연구</strong><p>감자 성장시간 감소 등 재배 효율을 개선합니다.</p></article>
+      </div>
+      <p class="hint">연구 진행 기능은 추후 추가할 예정입니다.</p>
+    </section>
+
     <section class="panel" data-view="shop">
       <div class="section-heading"><div><span class="eyebrow">SHOP</span><h2>상점</h2></div></div>
-      <div id="shop" class="shop-list"></div>
+      <div class="shop-tabs" role="group" aria-label="상점 종류">
+        <button class="item-button selected" type="button" data-shop-type="potato" aria-pressed="true">감자 구매</button>
+        <button class="item-button" type="button" data-shop-type="fertilizer" aria-pressed="false">비료 구매</button>
+      </div>
+      <section class="shop-category" data-shop-panel="potato"><h3>감자 씨앗</h3><div id="shop-potatoes" class="shop-list"></div></section>
+      <section class="shop-category" data-shop-panel="fertilizer" hidden><h3>비료</h3><div id="shop-fertilizers" class="shop-list"></div></section>
+    </section>
+
+    <section class="panel" data-view="profile">
+      <div class="section-heading"><div><span class="eyebrow">PROFILE</span><h2>프로필</h2></div></div>
+      <div class="profile-card"><div class="profile-avatar">🥔</div><div><strong>농장주</strong><p class="muted">POTATO 농장</p></div></div>
+      <div class="profile-stats">
+        <div><span>보유 코인</span><strong id="profile-coins">0</strong></div>
+        <div><span>보유 씨감자</span><strong id="profile-seeds">0</strong></div>
+        <div><span>수확한 감자</span><strong id="profile-harvested">0</strong></div>
+        <div><span>재배 중인 작물</span><strong id="profile-crops">0</strong></div>
+      </div>
     </section>
 
     <section class="panel footer-panel" data-view="farm">
@@ -107,10 +135,12 @@
     <button type="button" class="nav-button active" data-target="farm"><span>🏡</span><small>농장</small></button>
     <button type="button" class="nav-button" data-target="inventory"><span>🎒</span><small>보관함</small></button>
     <button type="button" class="nav-button" data-target="craft"><span>🧪</span><small>조합</small></button>
+    <button type="button" class="nav-button" data-target="research"><span>🔬</span><small>연구</small></button>
     <button type="button" class="nav-button" data-target="shop"><span>🛒</span><small>상점</small></button>
+    <button type="button" class="nav-button" data-target="profile"><span>👤</span><small>프로필</small></button>
   </nav>
 
-  <footer> POTATO 0.2.2 · 게임 진행 상황은 이 브라우저에 자동 저장됩니다.</footer>
+  <footer> POTATO 0.2.3 · 게임 진행 상황은 이 브라우저에 자동 저장됩니다.</footer>
 
   <script src="data/potatoes.js?v=002"></script>
   <script src="data/fertilizers.js?v=002"></script>
