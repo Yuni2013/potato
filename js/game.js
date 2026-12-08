@@ -83,6 +83,7 @@
       });
       window.scrollTo({ top: 0, behavior: "instant" });
     }
+    window.POTATO_NAVIGATE = showView;
     buttons.forEach(button => button.addEventListener("click", () => showView(button.dataset.target)));
     showView("farm");
   }
@@ -137,6 +138,7 @@
     renderShop();
     renderResearch();
     renderProfile();
+    renderCollection();
     renderByproducts();
     renderDeveloperTools();
     $("fertilizer-mode").classList.toggle("selected", fertilizerMode);
@@ -317,6 +319,24 @@
     $("profile-crafts").textContent = state.stats.crafts.toLocaleString("ko-KR");
     $("profile-harvests").textContent = state.stats.harvests.toLocaleString("ko-KR");
     $("profile-purchases").textContent = state.stats.purchases.toLocaleString("ko-KR");
+  }
+
+  function renderCollection() {
+    const grid = $("collection-grid");
+    if (!grid) return;
+    const discovered = new Set(state.stats.discoveredPotatoes);
+    $("collection-progress").textContent = "발견한 감자 " + discovered.size + " / " + potatoes.length;
+    grid.innerHTML = "";
+    potatoes.forEach(potato => {
+      const isDiscovered = discovered.has(potato.id);
+      const card = document.createElement("article");
+      card.className = "collection-card" + (isDiscovered ? "" : " undiscovered");
+      const visual = isDiscovered ? potatoVisual(potato) : '<span class="collection-question">?</span>';
+      card.innerHTML = '<div class="collection-visual">' + visual + '</div>' +
+        '<strong>' + (isDiscovered ? potato.name : "미발견 감자") + '</strong>' +
+        '<p>' + (isDiscovered ? potato.description : "아직 발견하지 못한 감자입니다.") + '</p>';
+      grid.appendChild(card);
+    });
   }
 
   function setupShopTabs() {
@@ -682,8 +702,9 @@
   }));
   $("open-developer").hidden = !devMode;
   $("open-developer").addEventListener("click",()=>{if(devMode)$("developer-dialog").showModal();});
-  $("open-collection").addEventListener("click",()=>alert("도감 기능은 준비 중입니다."));
-  $("open-achievements").addEventListener("click",()=>alert("업적 기능은 준비 중입니다."));
+  $("open-collection").addEventListener("click",()=>window.POTATO_NAVIGATE("collection"));
+  $("collection-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
+  $("open-achievements").addEventListener("click",()=>alert("업적 기능은 다음 작업에서 추가할 예정입니다."));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
   $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
   if (devMode) setupDeveloperTools();
