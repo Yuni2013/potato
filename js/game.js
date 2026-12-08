@@ -15,7 +15,8 @@
     harvested: {},
     fertilizers: {},
     byproducts: {},
-    stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0 },
+    stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0, sales: 0, earnedPT: 0, basicHarvests: 0, researchedPotatoes: 0 },
+    achievements: { claimed: [], hiddenUnlocked: [] },
     unlockedShopPotatoes: ["basic"],
     mutationChancePct: 5,
     pendingCraftResult: null,
@@ -42,7 +43,15 @@
           discoveredPotatoes: [...new Set(["basic", ...((saved.stats && saved.stats.discoveredPotatoes) || [])])],
           crafts: Math.max(0, Number(saved.stats?.crafts || 0)),
           harvests: Math.max(0, Number(saved.stats?.harvests || 0)),
-          purchases: Math.max(0, Number(saved.stats?.purchases || 0))
+          purchases: Math.max(0, Number(saved.stats?.purchases || 0)),
+          sales: Math.max(0, Number(saved.stats?.sales || 0)),
+          earnedPT: Math.max(0, Number(saved.stats?.earnedPT || 0)),
+          basicHarvests: Math.max(0, Number(saved.stats?.basicHarvests || 0)),
+          researchedPotatoes: Math.max(0, Number(saved.stats?.researchedPotatoes ?? ((saved.unlockedShopPotatoes || []).filter(id => id !== "basic").length)))
+        },
+        achievements: {
+          claimed: [...new Set(saved.achievements?.claimed || [])],
+          hiddenUnlocked: [...new Set(saved.achievements?.hiddenUnlocked || [])]
         },
         pendingCraftResult: saved.pendingCraftResult || null,
         field: Array.from({ length: FIELD_SIZE }, (_, i) => saved.field?.[i] || null)
@@ -59,6 +68,8 @@
   let fertilizerMode = false;
   let craftType = "potato";
   let selectedCraftItems = [null, null];
+  let secretTabProgress = "";
+  let titleClickTimes = [];
 
   const $ = id => document.getElementById(id);
   const farmEl = $("farm");
@@ -89,6 +100,7 @@
   }
 
   function save() {
+    checkAchievements();
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     $("save-status").textContent = "저장 완료 · " + new Date().toLocaleTimeString("ko-KR");
   }
@@ -104,6 +116,99 @@
 
   function discoverPotato(id) {
     if (potatoById[id] && !state.stats.discoveredPotatoes.includes(id)) state.stats.discoveredPotatoes.push(id);
+  }
+
+  const achievementDefinitions = [
+    { id: "first_harvest", name: "첫 수확", description: "감자를 처음 수확하기", reward: 50, condition: () => state.stats.harvests >= 1 },
+    { id: "harvest_10", name: "초보 농부", description: "누적 10개 수확하기", reward: 100, condition: () => state.stats.harvests >= 10 },
+    { id: "earn_1000", name: "작은 부자", description: "누적 1,000 PT 획득하기", reward: 150, condition: () => state.stats.earnedPT >= 1000 },
+    { id: "discover_3", name: "감자 수집가", description: "감자 3종 발견하기", reward: 200, condition: () => state.stats.discoveredPotatoes.length >= 3 },
+    { id: "research_3", name: "연구의 시작", description: "감자 3종 연구하기", reward: 200, condition: () => state.stats.researchedPotatoes >= 3 }
+  ];
+  const hiddenAchievementDefinitions = [
+    { id: "secret_tabs", name: "비밀 암호", description: "하단 탭을 3156241 순서로 누르기", reward: 300 },
+    { id: "secret_title", name: "집요한 클릭", description: "게임 제목을 3초 안에 10번 클릭하기", reward: 500 }
+  ];
+
+  function checkAchievements() {
+    achievementDefinitions.forEach(item => {
+      if (!state.achievements.claimed.includes(item.id) && item.condition() && !state.achievements.claimed.includes(item.id + "_done")) {
+        state.achievements.claimed.push(item.id + "_done");
+        state.achievementNotice = item.name;
+      }
+    });
+  }
+
+  function unlockHiddenAchievement(id) {
+    if (!hiddenAchievementDefinitions.some(item => item.id === id) || state.achievements.hiddenUnlocked.includes(id)) return;
+    state.achievements.hiddenUnlocked.push(id);
+    state.achievementNotice = hiddenAchievementDefinitions.find(item => item.id === id).name;
+    save();
+    render();
+    alert("히든 업적 달성! " + state.achievementNotice);
+  }
+
+  function addPT(amount) {
+    const value = Math.max(0, Math.floor(Number(amount) || 0));
+    state.coins += value;
+    state.stats.earnedPT += value;
+  }
+
+  function renderAchievements() {
+    const list = $("achievement-list");
+    if (!list) return;
+    list.innerHTML = "";
+    const visible = achievementDefinitions.map(item => ({ ...item, hidden: false }))
+      .concat(hiddenAchievementDefinitions.filter(item => state.achievements.hiddenUnlocked.includes(item.id)).map(item => ({ ...item, hidden: true })));
+    visible.forEach(item => {
+      const done = state.achievements.claimed.includes(item.id + "_done") || (item.hidden && state.achievements.hiddenUnlocked.includes(item.id));
+      const claimed = state.achievements.claimed.includes(item.id);
+      const row = document.createElement("article");
+      row.className = "achievement-card" + (done ? " completed" : "");
+      row.innerHTML = '<div class="achievement-info"><strong>' + item.name + (item.hidden ? '<small class="achievement-tag">히든</small>' : "") + '</strong><p>' + item.description + '</p><small>보상 · ' + item.reward + ' PT</small></div>';
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "item-button";
+      button.textContent = claimed ? "수령 완료" : done ? "보상 받기" : "미달성";
+      button.disabled = !done || claimed;
+      button.addEventListener("click", () => claimAchievement(item.id, item.reward));
+      row.appendChild(button);
+      list.appendChild(row);
+    });
+  }
+
+  function claimAchievement(id, reward) {
+    const done = state.achievements.claimed.includes(id + "_done") || state.achievements.hiddenUnlocked.includes(id);
+    if (!done || state.achievements.claimed.includes(id)) return;
+    state.achievements.claimed.push(id);
+    addPT(reward);
+    save();
+    render();
+  }
+
+  function setupSecretAchievements() {
+    const sequence = "3156241";
+    document.querySelectorAll(".nav-button").forEach((button, index) => {
+      button.addEventListener("click", () => {
+        const digit = String(index + 1);
+        const next = secretTabProgress + digit;
+        secretTabProgress = sequence.startsWith(next) ? next : (digit === sequence[0] ? digit : "");
+        if (secretTabProgress === sequence) {
+          secretTabProgress = "";
+          unlockHiddenAchievement("secret_tabs");
+        }
+      });
+    });
+    const title = document.querySelector(".topbar h1");
+    if (title) title.addEventListener("click", () => {
+      const now = Date.now();
+      titleClickTimes = titleClickTimes.filter(time => now - time <= 3000);
+      titleClickTimes.push(now);
+      if (titleClickTimes.length >= 10) {
+        titleClickTimes = [];
+        unlockHiddenAchievement("secret_title");
+      }
+    });
   }
 
   function rollHarvestPotatoId(originalId) {
@@ -139,6 +244,7 @@
     renderResearch();
     renderProfile();
     renderCollection();
+    renderAchievements();
     renderByproducts();
     renderDeveloperTools();
     $("fertilizer-mode").classList.toggle("selected", fertilizerMode);
@@ -307,6 +413,7 @@
     changeCount("harvested", id, -1);
     state.coins -= 100;
     state.unlockedShopPotatoes.push(id);
+    state.stats.researchedPotatoes += 1;
     save();
     render();
     $("farm-hint").textContent = potato.name + " 상점 등록 연구를 완료했습니다.";
@@ -400,6 +507,7 @@
       const harvestedPotatoId = rollHarvestPotatoId(crop.potatoId);
       changeCount("harvested", harvestedPotatoId, 1);
       state.stats.harvests += 1;
+      if (harvestedPotatoId === "basic") state.stats.basicHarvests += 1;
       discoverPotato(harvestedPotatoId);
       state.field[index] = null;
       const harvestedPotato = potatoById[harvestedPotatoId];
@@ -459,7 +567,7 @@
       return;
     }
     state.stats.sales += soldCount;
-    state.coins += total;
+    addPT(total);
     $("farm-hint").textContent = "감자를 판매해 " + total + " PT를 얻었습니다.";
     save();
     render();
@@ -471,7 +579,8 @@
     const potato=potatoById[id];
     if(!potato || count(state.harvested,id)<1) return;
     changeCount("harvested",id,-1);
-    state.coins+=potato.sellPrice;
+    state.stats.sales += 1;
+    addPT(potato.sellPrice);
     $("farm-hint").textContent=potato.name+" 1개를 판매해 "+potato.sellPrice+" PT를 얻었습니다.";
     save(); render();
   }
@@ -643,7 +752,7 @@
     $("dev-add-coins").addEventListener("click", () => {
       const amount = Math.floor(Number($("dev-coins").value));
       if (!Number.isFinite(amount) || amount < 1) return alert("1 이상의 PT를 입력하세요.");
-      state.coins += amount;
+      addPT(amount);
       save(); render();
     });
     $("dev-add-potato").addEventListener("click", () => {
@@ -703,7 +812,7 @@
   $("open-developer").addEventListener("click",()=>{if(devMode)$("developer-dialog").showModal();});
   $("open-collection").addEventListener("click",()=>window.POTATO_NAVIGATE("collection"));
   $("collection-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
-  $("open-achievements").addEventListener("click",()=>alert("업적 기능은 다음 작업에서 추가할 예정입니다."));
+  $("open-achievements").addEventListener("click",()=>window.POTATO_NAVIGATE("achievements"));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
   $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
   $("fertilizer-mode").addEventListener("click", () => {
@@ -742,6 +851,7 @@
       setupDeveloperTools();
     }
     setupNavigation();
+    setupSecretAchievements();
     setupShopTabs();
     render();
     setInterval(renderFarm, 1000);
