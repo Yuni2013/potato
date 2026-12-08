@@ -67,8 +67,8 @@
   const fertilizersEl = $("fertilizers");
   const shopPotatoesEl = $("shop-potatoes");
   const shopFertilizersEl = $("shop-fertilizers");
-  const devMode = new URLSearchParams(location.search).get("dev") === "1";
-  if (devMode) document.body.classList.add("dev-mode");
+  let devMode = false;
+  const DEV_TOKEN_HASH = "9d4c36673b5ebc2a525446f64f50bc013636ce6f82060e200ef4801a009a0766";
   const byproductNames = { test_byproduct: "테스트 부산물", mystery_residue: "정체불명의 부산물" };
 
   function setupNavigation() {
@@ -700,14 +700,12 @@
     $("craft-hint").textContent="선택한 종류의 재료 두 개를 조합합니다.";
     renderCraftInventory();
   }));
-  $("open-developer").hidden = !devMode;
   $("open-developer").addEventListener("click",()=>{if(devMode)$("developer-dialog").showModal();});
   $("open-collection").addEventListener("click",()=>window.POTATO_NAVIGATE("collection"));
   $("collection-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("open-achievements").addEventListener("click",()=>alert("업적 기능은 다음 작업에서 추가할 예정입니다."));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
   $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
-  if (devMode) setupDeveloperTools();
   $("fertilizer-mode").addEventListener("click", () => {
     fertilizerMode = !fertilizerMode;
     selectedSeedId = null;
@@ -726,10 +724,29 @@
     $("farm-hint").textContent = "새 농장을 시작했습니다.";
   });
 
-  setupNavigation();
-  setupShopTabs();
-  render();
-  setInterval(renderFarm, 1000);
+  async function initialize() {
+    const devParam = new URLSearchParams(location.search).get("dev");
+    if (devParam) {
+      try {
+        const bytes = new TextEncoder().encode(devParam);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+        devMode = hash === DEV_TOKEN_HASH;
+      } catch (error) {
+        console.warn("개발자 모드 파라미터를 확인하지 못했습니다.", error);
+      }
+    }
+    if (devMode) {
+      document.body.classList.add("dev-mode");
+      $("open-developer").hidden = false;
+      setupDeveloperTools();
+    }
+    setupNavigation();
+    setupShopTabs();
+    render();
+    setInterval(renderFarm, 1000);
+  }
+  initialize();
   window.POTATO_GAME = {
     getState: () => structuredClone(state),
     save,
