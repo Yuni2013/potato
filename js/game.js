@@ -68,7 +68,7 @@
   const shopPotatoesEl = $("shop-potatoes");
   const shopFertilizersEl = $("shop-fertilizers");
   let devMode = false;
-  const DEV_TOKEN_HASH = "9d4c36673b5ebc2a525446f64f50bc013636ce6f82060e200ef4801a009a0766";
+  const DEV_TOKEN_HASH = "e91c254ad58860a02c788dfb5c1a65d6a8846ab1dc649631c7db16fef4af2dec";
   const byproductNames = { test_byproduct: "테스트 부산물", mystery_residue: "정체불명의 부산물" };
 
   function setupNavigation() {
