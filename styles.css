@@ -199,3 +199,16 @@ button.craft-slot:active{transform:scale(.97)}
 
 /* v0.2.7 research cards */
 .potato-research-card .potato-image{width:48px;height:48px}.research-cost{font-size:10px;line-height:1.6;color:#64745d;padding:8px;border-radius:9px;background:#eef3e9}.research-mystery{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#eef1e9;font-size:25px}.potato-research-card button:disabled{opacity:.45}
+
+
+/* v0.2.9 potato collection */
+.collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.collection-card{min-width:0;padding:13px;border:1px solid #e5ecdf;border-radius:14px;background:#f9fbf7;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px}
+.collection-visual{width:100%;height:100px;display:grid;place-items:center;border-radius:11px;background:#eef4e9}
+.collection-visual .potato-image{width:100%;height:100%;max-width:92px;max-height:92px;object-fit:contain}
+.collection-card strong{font-size:13px;color:#3e5d35}
+.collection-card p{min-height:32px;font-size:10px;line-height:1.5;color:#7e8a76}
+.collection-card.undiscovered{background:#f5f6f2;border-style:dashed}
+.collection-card.undiscovered .collection-visual{background:#ecefe8}
+.collection-question{font-size:42px;font-weight:800;color:#a3ad9b}
+@media(min-width:600px){.collection-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
