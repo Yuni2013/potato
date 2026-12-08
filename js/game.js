@@ -813,6 +813,7 @@
   $("open-collection").addEventListener("click",()=>window.POTATO_NAVIGATE("collection"));
   $("collection-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("open-achievements").addEventListener("click",()=>window.POTATO_NAVIGATE("achievements"));
+  $("achievements-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
   $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
   $("fertilizer-mode").addEventListener("click", () => {
