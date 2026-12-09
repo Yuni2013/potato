@@ -4,7 +4,7 @@
   const SAVE_KEY = "potato_save_001";
   const FIELD_SIZE = 4;
   const potatoes = window.POTATO_DATA || [];
-  const potatoRecipes = window.POTATO_RECIPES || [];
+  const potatoRecipes = window.POTATO_RECIPES || {};
   const fertilizers = window.FERTILIZER_DATA || [];
   const potatoById = Object.fromEntries(potatoes.map(item => [item.id, item]));
   const fertilizerById = Object.fromEntries(fertilizers.map(item => [item.id, item]));
@@ -635,18 +635,25 @@
 
   function craftInventoryItems() {
     const items = [];
-    if (craftType === "potato") potatoes.forEach(p => {
+    potatoes.forEach(p => {
       const amount = count(state.harvested, p.id);
       if (amount > 0) items.push({ value: "potato:" + p.id, name: p.name, amount, visual: potatoVisual(p) });
     });
-    if (craftType === "fertilizer") fertilizers.forEach(f => {
+    fertilizers.forEach(f => {
       const amount = count(state.fertilizers, f.id);
       if (amount > 0) items.push({ value: "fertilizer:" + f.id, name: f.name, amount, visual: f.icon });
     });
-    if (craftType === "byproduct") Object.entries(state.byproducts).forEach(([id, amount]) => {
+    Object.entries(state.byproducts).forEach(([id, amount]) => {
       if (count(state.byproducts, id) > 0) items.push({ value: "byproduct:" + id, name: byproductNames[id] || id, amount: count(state.byproducts, id), visual: "🧩" });
     });
     return items;
+  }
+
+  function craftItemVisual(value) {
+    const [type, id] = value.split(":");
+    if (type === "potato") return potatoById[id] ? potatoVisual(potatoById[id]) : "🥔";
+    if (type === "fertilizer") return fertilizerById[id]?.icon || "🧪";
+    return "🧩";
   }
 
   function renderCraftSlots() {
@@ -658,11 +665,9 @@
         slot.innerHTML = '<small>' + (index === 0 ? "첫 번째 재료" : "두 번째 재료") + '</small><span class="slot-visual">＋</span><strong>선택하기</strong>';
         return;
       }
-      const [type, id] = value.split(":");
       const item = craftInventoryItems().find(entry => entry.value === value);
-      const visual = type === "potato" ? potatoVisual(potatoById[id]) : type === "fertilizer" ? fertilizerById[id]?.icon : "🧩";
       slot.classList.add("filled");
-      slot.innerHTML = '<small>' + (index === 0 ? "첫 번째 재료" : "두 번째 재료") + '</small><span class="slot-visual">' + visual + '</span><strong>' + (item?.name || craftItemName(value)) + '</strong>';
+      slot.innerHTML = '<small>' + (index === 0 ? "첫 번째 재료" : "두 번째 재료") + '</small><span class="slot-visual">' + craftItemVisual(value) + '</span><strong>' + (item?.name || craftItemName(value)) + '</strong>';
     });
     const ready = selectedCraftItems.every(Boolean) && !state.pendingCraftResult;
     $("craft-submit").disabled = !ready;
@@ -670,18 +675,22 @@
     renderCraftResult();
   }
 
+  function getCraftResultInfo(pending) {
+    if (!pending) return null;
+    if (pending.type === "potato") return { name: potatoById[pending.id]?.name || pending.name || pending.id, visual: potatoById[pending.id] ? potatoVisual(potatoById[pending.id]) : "🥔" };
+    if (pending.type === "fertilizer") return { name: fertilizerById[pending.id]?.name || pending.name || pending.id, visual: fertilizerById[pending.id]?.icon || "🧪" };
+    return { name: byproductNames[pending.id] || pending.name || pending.id, visual: "🧩" };
+  }
+
   function renderCraftResult() {
     const button = $("craft-result-button");
     const pending = state.pendingCraftResult;
-    const isPotato = pending?.type === "potato";
-    const item = isPotato ? potatoById[pending.id] : null;
+    const info = getCraftResultInfo(pending);
     button.classList.toggle("claimable", Boolean(pending));
     button.classList.toggle("claimed", !pending);
     button.disabled = !pending;
     if (pending) {
-      button.innerHTML = '<small>결과 · 획득 가능</small><span class="slot-visual">' +
-        (item ? potatoVisual(item) : "🧩") + '</span><strong>' +
-        (item?.name || byproductNames[pending.id] || pending.name) + '</strong>';
+      button.innerHTML = '<small>결과 · 획득 가능</small><span class="slot-visual">' + info.visual + '</span><strong>' + info.name + '</strong>';
     } else {
       button.innerHTML = '<small>결과</small><span class="slot-visual">❔</span><strong>조합 전</strong>';
     }
@@ -693,11 +702,16 @@
     if (result.type === "potato" && potatoById[result.id]) {
       changeCount("harvested", result.id, 1);
       discoverPotato(result.id);
-      $("craft-hint").textContent = potatoById[result.id].name + "을(를) 발견하고 획득했습니다!";
-    } else {
+    } else if (result.type === "fertilizer" && fertilizerById[result.id]) {
+      changeCount("fertilizers", result.id, 1);
+    } else if (result.type === "byproduct") {
       state.byproducts[result.id] = count(state.byproducts, result.id) + 1;
-      $("craft-hint").textContent = (byproductNames[result.id] || result.name) + "을(를) 획득했습니다!";
+    } else {
+      $("craft-hint").textContent = "결과 아이템 데이터가 없어 획득할 수 없습니다.";
+      return;
     }
+    const info = getCraftResultInfo(result);
+    $("craft-hint").textContent = info.name + "을(를) 획득했습니다!";
     state.stats.crafts += 1;
     state.pendingCraftResult = null;
     save();
@@ -705,8 +719,7 @@
   }
 
   function renderCraftInventory() {
-    const title = craftType === "potato" ? "보유 감자" : craftType === "fertilizer" ? "보유 비료" : "보유 부산물";
-    $("craft-inventory-title").textContent = title;
+    $("craft-inventory-title").textContent = "보유 재료";
     const el = $("craft-inventory");
     el.innerHTML = "";
     const items = craftInventoryItems();
@@ -744,71 +757,75 @@
     renderCraftInventory();
   }
 
-  function craftItemName(value){
-    const [type,id]=value.split(":");
-    return type==="potato"?(potatoById[id]?.name||id):type==="fertilizer"?(fertilizerById[id]?.name||id):(byproductNames[id]||id);
+  function craftItemName(value) {
+    const [type, id] = value.split(":");
+    return type === "potato" ? (potatoById[id]?.name || id) : type === "fertilizer" ? (fertilizerById[id]?.name || id) : (byproductNames[id] || id);
   }
-  function countForCraft(value){
-    const [type,id]=value.split(":");
-    const map=type==="potato"?state.harvested:type==="fertilizer"?state.fertilizers:state.byproducts;
-    return count(map,id);
+
+  function countForCraft(value) {
+    const [type, id] = value.split(":");
+    const map = type === "potato" ? state.harvested : type === "fertilizer" ? state.fertilizers : state.byproducts;
+    return count(map, id);
   }
 
   function consumeCraftItem(value) {
-    const [type,id]=value.split(":");
-    const mapName=type==="potato"?"harvested":type==="fertilizer"?"fertilizers":type==="byproduct"?"byproducts":null;
-    if(!mapName||count(state[mapName],id)<1)return false;
-    changeCount(mapName,id,-1);return true;
+    const [type, id] = value.split(":");
+    const mapName = type === "potato" ? "harvested" : type === "fertilizer" ? "fertilizers" : type === "byproduct" ? "byproducts" : null;
+    if (!mapName || count(state[mapName], id) < 1) return false;
+    changeCount(mapName, id, -1);
+    return true;
+  }
+
+  function getRecipesForCraftType(type) {
+    if (Array.isArray(potatoRecipes)) return type === "potato" ? potatoRecipes : [];
+    return Array.isArray(potatoRecipes[type]) ? potatoRecipes[type] : [];
   }
 
   function normalizeRecipeKey(a, b) {
     return [a, b].sort().join("+");
   }
 
-  function findPotatoRecipe(a, b) {
-    return potatoRecipes.find(recipe =>
+  function findCraftRecipe(type, a, b) {
+    return getRecipesForCraftType(type).find(recipe =>
       normalizeRecipeKey(recipe.ingredients[0], recipe.ingredients[1]) === normalizeRecipeKey(a, b)
     );
   }
 
   function craftItems() {
-    const [a,b]=selectedCraftItems;
-    if(!a||!b){$("craft-hint").textContent="조합할 재료가 부족합니다.";return;}
-    if(a===b&&countForCraft(a)<2){$("craft-hint").textContent="같은 재료를 두 번 선택하려면 2개 이상 필요합니다.";return;}
+    const [a, b] = selectedCraftItems;
+    if (!a || !b) { $("craft-hint").textContent = "조합할 재료가 부족합니다."; return; }
+    if (a === b && countForCraft(a) < 2) { $("craft-hint").textContent = "같은 재료를 두 번 선택하려면 2개 이상 필요합니다."; return; }
     if (state.pendingCraftResult) { $("craft-hint").textContent = "먼저 이전 조합 결과를 획득하세요."; return; }
-    if(countForCraft(a)<1 || countForCraft(b)<1){$("craft-hint").textContent="재료 수량이 부족합니다.";render();return;}
+    if (countForCraft(a) < 1 || countForCraft(b) < 1) { $("craft-hint").textContent = "재료 수량이 부족합니다."; render(); return; }
 
-    if (craftType === "potato") {
-      const aId = a.startsWith("potato:") ? a.slice(7) : "";
-      const bId = b.startsWith("potato:") ? b.slice(7) : "";
-      const recipe = aId && bId ? findPotatoRecipe(aId, bId) : null;
-      if (!recipe) {
-        $("craft-hint").textContent = "이 감자 조합의 레시피는 아직 없습니다. 재료는 소모되지 않았습니다.";
-        return;
-      }
-      if (!potatoById[recipe.result]) {
-        $("craft-hint").textContent = "레시피 결과 감자 데이터가 없습니다.";
-        return;
-      }
-      consumeCraftItem(a); consumeCraftItem(b);
-      state.pendingCraftResult = { type: "potato", id: recipe.result };
-      if (!state.discoveredRecipes.potato.includes(recipe.id)) state.discoveredRecipes.potato.push(recipe.id);
-      selectedCraftItems=[null,null];
-      $("craft-hint").textContent = "레시피 발견! 결과 칸을 눌러 " + potatoById[recipe.result].name + "을(를) 획득하세요.";
-      save(); render();
+    const recipe = findCraftRecipe(craftType, a, b);
+    if (!recipe) {
+      $("craft-hint").textContent = "이 조합의 레시피는 아직 없습니다. 재료는 소모되지 않았습니다.";
+      return;
+    }
+    const resultType = recipe.category || craftType;
+    const validResult = resultType === "potato" ? Boolean(potatoById[recipe.result])
+      : resultType === "fertilizer" ? Boolean(fertilizerById[recipe.result])
+      : resultType === "byproduct" ? Boolean(byproductNames[recipe.result] || recipe.name)
+      : false;
+    if (!validResult) {
+      $("craft-hint").textContent = "레시피 결과 데이터가 없습니다. 결과 종류와 ID를 확인하세요.";
       return;
     }
 
-    consumeCraftItem(a); consumeCraftItem(b);
-    if (Math.random() * 100 < state.craftSuccessChancePct) {
-      state.pendingCraftResult = { type: "byproduct", id: "mystery_residue", name: "정체불명의 부산물" };
-      $("craft-hint").textContent="조합 성공! 오른쪽 결과 칸을 눌러 부산물을 획득하세요.";
-    } else {
-      state.pendingCraftResult = null;
-      $("craft-hint").textContent="조합 실패! 부산물을 얻지 못했습니다. 재료는 소모되었습니다.";
+    if (!consumeCraftItem(a) || !consumeCraftItem(b)) {
+      $("craft-hint").textContent = "재료 수량이 부족합니다. 재료는 소모되지 않았습니다.";
+      render();
+      return;
     }
-    selectedCraftItems=[null,null];
-    save();render();
+    state.pendingCraftResult = { type: resultType, id: recipe.result, name: recipe.name || null };
+    if (!state.discoveredRecipes[craftType]) state.discoveredRecipes[craftType] = [];
+    if (!state.discoveredRecipes[craftType].includes(recipe.id)) state.discoveredRecipes[craftType].push(recipe.id);
+    selectedCraftItems = [null, null];
+    const info = getCraftResultInfo(state.pendingCraftResult);
+    $("craft-hint").textContent = "조합 성공! 결과 칸을 눌러 " + info.name + "을(를) 획득하세요.";
+    save();
+    render();
   }
 
   function useByproduct(id) {
@@ -962,7 +979,7 @@
     document.querySelectorAll("[data-craft-type]").forEach(tab=>{
       const active=tab===button;tab.classList.toggle("selected",active);tab.setAttribute("aria-pressed",String(active));
     });
-    $("craft-hint").textContent="선택한 종류의 재료 두 개를 조합합니다.";
+    $("craft-hint").textContent="선택한 조합 탭의 레시피에 따라 결과가 달라집니다. 재료는 종류에 관계없이 선택할 수 있습니다.";
     renderCraftInventory();
   }));
   $("open-developer").addEventListener("click",()=>{if(devMode)$("developer-dialog").showModal();});
