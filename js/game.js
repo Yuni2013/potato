@@ -251,8 +251,6 @@
     renderAchievements();
     renderByproducts();
     renderDeveloperTools();
-    $("fertilizer-mode").classList.toggle("selected", fertilizerMode);
-    $("fertilizer-mode").textContent = fertilizerMode ? "비료 사용 중 · 취소" : "비료 사용 선택";
   }
 
   function renderFarm() {
@@ -869,13 +867,6 @@
   $("achievements-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
   $("developer-dialog").addEventListener("click",event=>{if(event.target===$("developer-dialog"))$("developer-dialog").close();});
-  $("fertilizer-mode").addEventListener("click", () => {
-    fertilizerMode = !fertilizerMode;
-    selectedSeedId = null;
-    if (!fertilizerMode) selectedFertilizerId = null;
-    $("farm-hint").textContent = fertilizerMode ? "아래 목록에서 사용할 비료를 선택하세요." : "씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.";
-    render();
-  });
   $("reset").addEventListener("click", () => {
     if (!confirm("저장 데이터를 모두 삭제하고 처음부터 시작할까요?")) return;
     state = defaultState();
