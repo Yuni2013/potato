@@ -25,6 +25,7 @@
     <section class="panel" data-view="farm">
       <div class="section-heading"><div><span class="eyebrow">MY FARM</span><h2>농장</h2></div><span id="farm-count" class="muted"></span></div>
       <div id="farm" class="farm-grid" aria-label="농장 밭"></div>
+      <div class="farm-actions"><button id="plant-all" class="button button-secondary" type="button" disabled>모든 빈 밭에 심기</button><button id="fertilize-all" class="button button-secondary" type="button" disabled>모든 밭에 비료 주기</button></div>
       <p id="farm-hint" class="hint">씨감자를 선택한 뒤 빈 밭을 눌러 심으세요.</p>
     </section>
 
@@ -41,7 +42,7 @@
     <section class="panel" data-view="farm">
       <div class="section-heading"><div><span class="eyebrow">FERTILIZER</span><h2>비료</h2></div><button id="fertilizer-mode" class="button button-secondary">비료 사용 선택</button></div>
       <div id="fertilizers" class="item-list"></div>
-      <p class="hint">비료는 작물 하나에 한 번만 사용할 수 있습니다.</p>
+      <p class="hint">비료는 감자를 심은 밭에 한 번만 사용할 수 있습니다. 선택 상태를 유지하면 여러 밭에 연속으로 줄 수 있습니다.</p>
     </section>
 
     <section class="panel" data-view="craft">
@@ -95,6 +96,11 @@
       <div class="dev-controls">
         <label>부산물 ID <input id="dev-byproduct-id" type="text" value="test_byproduct" maxlength="32"></label>
         <button id="dev-add-byproduct" class="item-button" type="button">1개 지급</button>
+      </div>
+      <div class="dev-controls">
+        <label>부산물 제작 확률 (%) <input id="dev-craft-chance" type="number" min="0" max="100" step="1" value="20"></label>
+        <button id="dev-set-craft-chance" class="item-button" type="button">확률 적용</button>
+        <small>현재 적용: <strong id="dev-craft-current">20%</strong></small>
       </div>
       <div class="dev-controls">
         <label>기본 감자 변이 확률 (%) <input id="dev-mutation-chance" type="number" min="0" max="100" step="0.1" value="5"></label>
@@ -177,6 +183,6 @@
 
   <script src="data/potatoes.js?v=003"></script>
   <script src="data/fertilizers.js?v=002"></script>
-  <script src="js/game.js?v=015"></script>
+  <script src="js/game.js?v=016"></script>
 </body>
 </html>
