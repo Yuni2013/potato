@@ -19,6 +19,7 @@
     achievements: { claimed: [], hiddenUnlocked: [] },
     unlockedShopPotatoes: ["basic"],
     mutationChancePct: 5,
+    craftSuccessChancePct: 20,
     pendingCraftResult: null,
     discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
     field: Array.from({ length: FIELD_SIZE }, () => null)
@@ -39,6 +40,7 @@
         byproducts: { ...(saved.byproducts || {}) },
         unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id]))])],
         mutationChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.mutationChancePct)) ? Number(saved.mutationChancePct) : fresh.mutationChancePct)),
+        craftSuccessChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.craftSuccessChancePct)) ? Number(saved.craftSuccessChancePct) : fresh.craftSuccessChancePct)),
         stats: {
           discoveredPotatoes: [...new Set(["basic", ...((saved.stats && saved.stats.discoveredPotatoes) || [])])],
           crafts: Math.max(0, Number(saved.stats?.crafts || 0)),
@@ -234,6 +236,8 @@
   function render() {
     $("coins").textContent = state.coins.toLocaleString("ko-KR");
     $("farm-count").textContent = state.field.length + "칸";
+    $("plant-all").disabled = !selectedSeedId || !state.field.some(crop => !crop) || !count(state.seeds, selectedSeedId);
+    $("fertilize-all").disabled = !fertilizerMode || !selectedFertilizerId || !state.field.some(crop => crop && !crop.fertilizerId && !growthInfo(crop).ready) || !count(state.fertilizers, selectedFertilizerId);
     renderFarm();
     renderSeeds();
     renderHarvested();
@@ -526,7 +530,7 @@
     $("farm-hint").textContent = "아직 자라고 있습니다. " + formatTime(info.remaining) + " 후 수확할 수 있습니다.";
   }
 
-  function applyFertilizer(index) {
+  function applyFertilizer(index, silent = false) {
     const crop = state.field[index];
     if (!crop || crop.fertilizerId) {
       $("farm-hint").textContent = "이 밭에는 비료를 사용할 수 없습니다.";
@@ -539,6 +543,10 @@
     }
     const now = Date.now();
     const info = growthInfo(crop, now);
+    if (info.ready) {
+      if (!silent) $("farm-hint").textContent = "이미 수확할 수 있는 작물에는 비료를 사용할 수 없습니다.";
+      return false;
+    }
     const progress = info.progress;
     const newRemaining = Math.max(1000, info.remaining * fertilizer.growthMultiplier);
     const newTotal = Math.max(1000, progress * newRemaining / Math.max(0.000001, 1 - progress) + newRemaining);
@@ -546,11 +554,37 @@
     crop.plantedAt = now - progress * newTotal;
     crop.fertilizerId = fertilizer.id;
     changeCount("fertilizers", fertilizer.id, -1);
-    fertilizerMode = false;
-    selectedFertilizerId = null;
-    $("farm-hint").textContent = fertilizer.name + "를 사용했습니다.";
-    save();
-    render();
+    if (!silent) {
+      $("farm-hint").textContent = fertilizer.name + "를 사용했습니다. 다른 밭에도 계속 사용할 수 있습니다.";
+      save();
+      render();
+    }
+    return true;
+  }
+
+  function plantAll() {
+    if (!selectedSeedId || !potatoById[selectedSeedId]) return;
+    let planted = 0;
+    state.field.forEach((crop, index) => {
+      if (crop || !count(state.seeds, selectedSeedId)) return;
+      state.seeds[selectedSeedId]--;
+      state.field[index] = { potatoId: selectedSeedId, plantedAt: Date.now(), growthMs: potatoById[selectedSeedId].growthMs, fertilizerId: null };
+      planted++;
+    });
+    $("farm-hint").textContent = planted ? potatoById[selectedSeedId].name + " " + planted + "개를 빈 밭에 모두 심었습니다." : "심을 수 있는 빈 밭이나 씨감자가 없습니다.";
+    save(); render();
+  }
+
+  function fertilizeAll() {
+    if (!fertilizerMode || !selectedFertilizerId) return;
+    let applied = 0;
+    state.field.forEach((crop, index) => {
+      if (crop && !crop.fertilizerId && !growthInfo(crop).ready && count(state.fertilizers, selectedFertilizerId) > 0) {
+        if (applyFertilizer(index, true)) applied++;
+      }
+    });
+    $("farm-hint").textContent = applied ? applied + "개 밭에 비료를 사용했습니다." : "비료를 사용할 수 있는 밭이 없거나 비료가 부족합니다.";
+    save(); render();
   }
 
   function sellAll() {
@@ -708,9 +742,15 @@
     if(!a||!b){$("craft-hint").textContent="조합할 재료가 부족합니다.";return;}
     if(a===b&&countForCraft(a)<2){$("craft-hint").textContent="같은 재료를 두 번 선택하려면 2개 이상 필요합니다.";return;}
     if (state.pendingCraftResult) { $("craft-hint").textContent = "먼저 이전 조합 결과를 획득하세요."; return; }
-    if(!consumeCraftItem(a)||!consumeCraftItem(b)){$("craft-hint").textContent="재료 수량이 부족합니다.";render();return;}
-    state.pendingCraftResult = { id: "mystery_residue", name: "정체불명의 부산물" };
-    $("craft-hint").textContent="조합 완료! 오른쪽 결과 칸을 눌러 아이템을 획득하세요.";
+    if(countForCraft(a)<1 || countForCraft(b)<1){$("craft-hint").textContent="재료 수량이 부족합니다.";render();return;}
+    consumeCraftItem(a); consumeCraftItem(b);
+    if (Math.random() * 100 < state.craftSuccessChancePct) {
+      state.pendingCraftResult = { id: "mystery_residue", name: "정체불명의 부산물" };
+      $("craft-hint").textContent="조합 성공! 오른쪽 결과 칸을 눌러 부산물을 획득하세요.";
+    } else {
+      state.pendingCraftResult = null;
+      $("craft-hint").textContent="조합 실패! 부산물을 얻지 못했습니다. 재료는 소모되었습니다.";
+    }
     selectedCraftItems=[null,null];
     save();render();
   }
@@ -744,6 +784,8 @@
     $("dev-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
     $("dev-mutation-chance").value = String(state.mutationChancePct);
+    $("dev-craft-chance").value = String(state.craftSuccessChancePct);
+    $("dev-craft-current").textContent = state.craftSuccessChancePct + "%";
     $("dev-mutation-current").textContent = state.mutationChancePct + "%";
     panel.dataset.ready = "1";
   }
@@ -766,6 +808,13 @@
       const id = $("dev-fertilizer").value;
       if (!fertilizerById[id]) return;
       changeCount("fertilizers", id, 1);
+      save(); render();
+    });
+    $("dev-set-craft-chance").addEventListener("click", () => {
+      const chance = Number($("dev-craft-chance").value);
+      if (!Number.isFinite(chance) || chance < 0 || chance > 100) return alert("부산물 제작 확률은 0~100 사이로 입력하세요.");
+      state.craftSuccessChancePct = chance;
+      $("dev-craft-current").textContent = chance + "%";
       save(); render();
     });
     $("dev-set-mutation-chance").addEventListener("click", () => {
@@ -796,6 +845,8 @@
   }
 
   $("sell-all").addEventListener("click", sellAll);
+  $("plant-all").addEventListener("click", plantAll);
+  $("fertilize-all").addEventListener("click", fertilizeAll);
   $("craft-submit").addEventListener("click", craftItems);
   $("craft-result-button").addEventListener("click", claimCraftResult);
   $("craft-slot-1").addEventListener("click", () => clearCraftSlot(0));
