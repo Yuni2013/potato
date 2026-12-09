@@ -335,11 +335,13 @@
     }
     items.forEach(fertilizer => {
       const row = document.createElement("div");
-      row.className = "item-row";
+      const isSelected = selectedFertilizerId === fertilizer.id && fertilizerMode;
+      row.className = "item-row" + (isSelected ? " selected" : "");
       row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.description + '</small></span><span class="item-count">× ' + count(state.fertilizers, fertilizer.id) + '</span>';
       const button = document.createElement("button");
-      button.className = "item-button" + (selectedFertilizerId === fertilizer.id && fertilizerMode ? " selected" : "");
-      button.textContent = selectedFertilizerId === fertilizer.id && fertilizerMode ? "선택됨" : "사용 선택";
+      button.className = "item-button" + (isSelected ? " selected" : "");
+      button.type = "button";
+      button.textContent = isSelected ? "선택됨" : "선택";
       button.addEventListener("click", () => {
         selectedFertilizerId = selectedFertilizerId === fertilizer.id && fertilizerMode ? null : fertilizer.id;
         fertilizerMode = Boolean(selectedFertilizerId);
