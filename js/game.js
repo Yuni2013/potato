@@ -15,6 +15,8 @@
     harvested: {},
     fertilizers: {},
     byproducts: {},
+    byproductAutoUse: {},
+    luckyAuraPending: false,
     stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0, sales: 0, earnedPT: 0, basicHarvests: 0, researchedPotatoes: 0 },
     achievements: { claimed: [], hiddenUnlocked: [] },
     unlockedShopPotatoes: ["basic"],
@@ -38,6 +40,8 @@
         harvested: { ...(saved.harvested || {}) },
         fertilizers: { ...(saved.fertilizers || {}) },
         byproducts: { ...(saved.byproducts || {}) },
+        byproductAutoUse: { ...(saved.byproductAutoUse || {}) },
+        luckyAuraPending: Boolean(saved.luckyAuraPending),
         unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id]))])],
         mutationChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.mutationChancePct)) ? Number(saved.mutationChancePct) : fresh.mutationChancePct)),
         craftSuccessChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.craftSuccessChancePct)) ? Number(saved.craftSuccessChancePct) : fresh.craftSuccessChancePct)),
@@ -213,9 +217,9 @@
     });
   }
 
-  function rollHarvestPotatoId(originalId) {
+  function rollHarvestPotatoId(originalId, mutationChance = state.mutationChancePct) {
     if (originalId !== "basic" || potatoes.length < 2) return originalId;
-    if (Math.random() * 100 >= state.mutationChancePct) return originalId;
+    if (Math.random() * 100 >= Math.min(100, mutationChance)) return originalId;
     const mutationTargets = potatoes.filter(p => p.id !== "basic");
     return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
   }
@@ -508,7 +512,14 @@
 
     const info = growthInfo(crop);
     if (info.ready) {
-      const harvestedPotatoId = rollHarvestPotatoId(crop.potatoId);
+      if (!state.luckyAuraPending && state.byproductAutoUse.mystery_residue && count(state.byproducts, "mystery_residue") > 0) {
+        changeCount("byproducts", "mystery_residue", -1);
+        state.luckyAuraPending = true;
+      }
+      const mutationChance = state.luckyAuraPending ? state.mutationChancePct * 2 : state.mutationChancePct;
+      const harvestedPotatoId = rollHarvestPotatoId(crop.potatoId, mutationChance);
+      const usedLuckyAura = state.luckyAuraPending;
+      state.luckyAuraPending = false;
       changeCount("harvested", harvestedPotatoId, 1);
       state.stats.harvests += 1;
       if (harvestedPotatoId === "basic") state.stats.basicHarvests += 1;
@@ -755,23 +766,72 @@
     save();render();
   }
 
+  function useByproduct(id) {
+    if (id !== "mystery_residue" || count(state.byproducts, id) < 1) return;
+    if (state.luckyAuraPending) {
+      $("farm-hint").textContent = "이미 다음 수확에 행운의 기운이 적용되어 있습니다.";
+      return;
+    }
+    changeCount("byproducts", id, -1);
+    state.luckyAuraPending = true;
+    $("farm-hint").textContent = "행운의 기운을 사용했습니다. 다음 수확 1회의 변이 확률이 2배가 됩니다.";
+    save();
+    render();
+  }
+
   function renderByproducts() {
     const el = $("byproducts");
     if (!el) return;
     el.innerHTML = "";
-    const entries = Object.entries(state.byproducts).filter(([, amount]) => count({ value: amount }, "value") > 0);
+    const entries = Object.entries(state.byproducts).filter(([, amount]) => Number(amount) > 0);
     if (!entries.length) {
       el.innerHTML = '<p class="empty-note">보유한 부산물이 없습니다.</p>';
       return;
     }
     entries.forEach(([id, amount]) => {
+      const usable = id === "mystery_residue";
       const row = document.createElement("div");
       row.className = "item-row";
-      row.innerHTML = '<span class="item-icon">🧩</span><span class="item-info"><strong>' +
-        (byproductNames[id] || id) + '</strong><small>부산물 아이템</small></span><span class="item-count">× ' +
-        Number(amount) + '</span>';
+      const info = document.createElement("span");
+      info.className = "item-info";
+      const name = document.createElement("strong");
+      name.textContent = byproductNames[id] || id;
+      const description = document.createElement("small");
+      description.textContent = usable ? "행운의 기운 · 다음 수확 1회 변이 확률 2배" : "아직 사용할 수 없는 부산물";
+      info.append(name, description);
+      const countEl = document.createElement("span");
+      countEl.className = "item-count";
+      countEl.textContent = "× " + Number(amount);
+      row.innerHTML = '<span class="item-icon">🧩</span>';
+      row.append(info, countEl);
+      const useButton = document.createElement("button");
+      useButton.type = "button";
+      useButton.className = "item-button";
+      useButton.textContent = state.luckyAuraPending && usable ? "효과 적용 중" : "사용";
+      useButton.disabled = !usable || state.luckyAuraPending;
+      useButton.addEventListener("click", () => useByproduct(id));
+      row.appendChild(useButton);
+      const autoLabel = document.createElement("label");
+      autoLabel.className = "byproduct-auto-toggle";
+      const toggle = document.createElement("input");
+      toggle.type = "checkbox";
+      toggle.checked = Boolean(state.byproductAutoUse[id]);
+      toggle.disabled = !usable;
+      toggle.addEventListener("change", () => {
+        state.byproductAutoUse[id] = toggle.checked;
+        save();
+        render();
+      });
+      autoLabel.append(toggle, document.createTextNode("자동 사용"));
+      row.appendChild(autoLabel);
       el.appendChild(row);
     });
+    if (state.luckyAuraPending) {
+      const status = document.createElement("p");
+      status.className = "hint byproduct-effect-status";
+      status.textContent = "행운의 기운 적용 중 · 다음 수확 1회 후 사라집니다.";
+      el.appendChild(status);
+    }
   }
 
   function renderDeveloperTools() {
