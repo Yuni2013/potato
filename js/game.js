@@ -390,7 +390,7 @@
     const grid = document.querySelector(".research-grid");
     if (!grid) return;
     grid.innerHTML = "";
-    potatoes.forEach(potato => {
+    potatoes.filter(potato => !potato.craftOnly).forEach(potato => {
       const discovered = state.stats.discoveredPotatoes.includes(potato.id);
       const unlocked = state.unlockedShopPotatoes.includes(potato.id);
       const owned = count(state.harvested, potato.id);
