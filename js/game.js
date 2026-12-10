@@ -127,14 +127,14 @@
 
   const achievementDefinitions = [
     { id: "first_harvest", name: "첫 수확", description: "감자를 처음 수확하기", reward: 50, condition: () => state.stats.harvests >= 1 },
-    { id: "harvest_10", name: "초보 농부", description: "누적 10개 수확하기", reward: 100, condition: () => state.stats.harvests >= 10 },
-    { id: "earn_1000", name: "작은 부자", description: "누적 1,000 PT 획득하기", reward: 150, condition: () => state.stats.earnedPT >= 1000 },
-    { id: "discover_3", name: "감자 수집가", description: "감자 3종 발견하기", reward: 200, condition: () => state.stats.discoveredPotatoes.length >= 3 },
-    { id: "research_3", name: "연구의 시작", description: "감자 3종 연구하기", reward: 200, condition: () => state.stats.researchedPotatoes >= 3 }
+    { id: "harvest_10", name: "초보 농부", description: "누적 10개 수확하기", reward: 150, condition: () => state.stats.harvests >= 10 },
+    { id: "earn_1000", name: "작은 부자", description: "누적 1,000 PT 획득하기", reward: 250, condition: () => state.stats.earnedPT >= 1000 },
+    { id: "discover_3", name: "감자 수집가", description: "감자 3종 발견하기", reward: 350, condition: () => state.stats.discoveredPotatoes.length >= 3 },
+    { id: "research_3", name: "연구의 시작", description: "감자 3종 연구하기", reward: 350, condition: () => state.stats.researchedPotatoes >= 3 }
   ];
   const hiddenAchievementDefinitions = [
-    { id: "secret_tabs", name: "비밀 암호", description: "하단 탭을 3156241 순서로 누르기", reward: 300 },
-    { id: "secret_title", name: "집요한 클릭", description: "게임 제목을 3초 안에 10번 클릭하기", reward: 500 }
+    { id: "secret_tabs", name: "비밀 암호", description: "하단 탭을 3156241 순서로 누르기", reward: 1000 },
+    { id: "secret_title", name: "집요한 클릭", description: "게임 제목을 3초 안에 10번 클릭하기", reward: 1500 }
   ];
 
   function checkAchievements() {
