@@ -763,39 +763,40 @@
       { id: "fertilizer", label: "비료 조합" },
       { id: "byproduct", label: "부산물 조합" }
     ];
+    let total = 0;
     types.forEach(type => {
       const recipes = getRecipesForCraftType(type.id);
       const discovered = state.discoveredRecipes[type.id] || [];
+      const knownRecipes = recipes.filter(recipe => discovered.includes(recipe.id));
+      total += knownRecipes.length;
+      if (!knownRecipes.length) return;
       const section = document.createElement("section");
       section.className = "recipe-book-group";
       const heading = document.createElement("h4");
-      heading.textContent = type.label + " · " + discovered.filter(id => recipes.some(recipe => recipe.id === id)).length + " / " + recipes.length;
+      heading.textContent = type.label;
       section.appendChild(heading);
-      if (!recipes.length) {
-        const empty = document.createElement("p");
-        empty.className = "empty-note";
-        empty.textContent = "등록된 레시피가 없습니다.";
-        section.appendChild(empty);
-      } else {
-        const list = document.createElement("div");
-        list.className = "recipe-book-list";
-        recipes.forEach(recipe => {
-          const known = discovered.includes(recipe.id);
-          const row = document.createElement("article");
-          row.className = "recipe-book-card" + (known ? " discovered" : " undiscovered");
-          const title = document.createElement("strong");
-          title.textContent = known ? (recipe.name || craftItemName((recipe.category || type.id) + ":" + recipe.result)) : "미발견 레시피";
-          const detail = document.createElement("p");
-          detail.textContent = known
-            ? craftItemName(recipe.ingredients[0]) + " + " + craftItemName(recipe.ingredients[1]) + " → " + craftItemName((recipe.category || type.id) + ":" + recipe.result)
-            : "❔ + ❔ → ❔";
-          row.append(title, detail);
-          list.appendChild(row);
-        });
-        section.appendChild(list);
-      }
+      const list = document.createElement("div");
+      list.className = "recipe-book-list";
+      knownRecipes.forEach(recipe => {
+        const row = document.createElement("article");
+        row.className = "recipe-book-card discovered";
+        const title = document.createElement("strong");
+        title.textContent = recipe.name || craftItemName((recipe.category || type.id) + ":" + recipe.result);
+        const detail = document.createElement("p");
+        detail.textContent = craftItemName(recipe.ingredients[0]) + " + " + craftItemName(recipe.ingredients[1]) + " → " + craftItemName((recipe.category || type.id) + ":" + recipe.result);
+        row.append(title, detail);
+        list.appendChild(row);
+      });
+      section.appendChild(list);
       el.appendChild(section);
     });
+    $("recipe-book-count").textContent = "발견한 레시피 " + total + "개";
+    if (!total) {
+      const empty = document.createElement("p");
+      empty.className = "empty-note";
+      empty.textContent = "아직 발견한 레시피가 없습니다.";
+      el.appendChild(empty);
+    }
   }
 
   function clearCraftSlot(index) {
@@ -848,31 +849,32 @@
     if (countForCraft(a) < 1 || countForCraft(b) < 1) { $("craft-hint").textContent = "재료 수량이 부족합니다."; render(); return; }
 
     const recipe = findCraftRecipe(craftType, a, b);
-    if (!recipe) {
-      $("craft-hint").textContent = "이 조합의 레시피는 아직 없습니다. 재료는 소모되지 않았습니다.";
-      return;
-    }
-    const resultType = recipe.category || craftType;
-    const validResult = resultType === "potato" ? Boolean(potatoById[recipe.result])
-      : resultType === "fertilizer" ? Boolean(fertilizerById[recipe.result])
-      : resultType === "byproduct" ? Boolean(byproductNames[recipe.result] || recipe.name)
+    const resultType = recipe ? (recipe.category || craftType) : "byproduct";
+    const resultId = recipe ? recipe.result : "mystery_residue";
+    const resultName = recipe ? (recipe.name || null) : null;
+    const validResult = resultType === "potato" ? Boolean(potatoById[resultId])
+      : resultType === "fertilizer" ? Boolean(fertilizerById[resultId])
+      : resultType === "byproduct" ? Boolean(byproductNames[resultId] || resultName)
       : false;
     if (!validResult) {
       $("craft-hint").textContent = "레시피 결과 데이터가 없습니다. 결과 종류와 ID를 확인하세요.";
       return;
     }
-
-    if (!consumeCraftItem(a) || !consumeCraftItem(b)) {
+    // 재료 수량을 모두 확인한 다음 소비해 부분 소비를 방지한다.
+    if (countForCraft(a) < 1 || countForCraft(b) < 1) {
       $("craft-hint").textContent = "재료 수량이 부족합니다. 재료는 소모되지 않았습니다.";
-      render();
       return;
     }
-    state.pendingCraftResult = { type: resultType, id: recipe.result, name: recipe.name || null };
-    if (!state.discoveredRecipes[craftType]) state.discoveredRecipes[craftType] = [];
-    if (!state.discoveredRecipes[craftType].includes(recipe.id)) state.discoveredRecipes[craftType].push(recipe.id);
+    consumeCraftItem(a);
+    consumeCraftItem(b);
+    state.pendingCraftResult = { type: resultType, id: resultId, name: resultName };
+    if (recipe) {
+      if (!state.discoveredRecipes[craftType]) state.discoveredRecipes[craftType] = [];
+      if (!state.discoveredRecipes[craftType].includes(recipe.id)) state.discoveredRecipes[craftType].push(recipe.id);
+    }
     selectedCraftItems = [null, null];
     const info = getCraftResultInfo(state.pendingCraftResult);
-    $("craft-hint").textContent = "조합 성공! 결과 칸을 눌러 " + info.name + "을(를) 획득하세요.";
+    $("craft-hint").textContent = (recipe ? "조합 성공! " : "잘못된 조합입니다. 부산물 획득! ") + "결과 칸을 눌러 " + info.name + "을(를) 획득하세요.";
     save();
     render();
   }
@@ -1020,6 +1022,11 @@
   $("fertilize-all").addEventListener("click", fertilizeAll);
   $("craft-submit").addEventListener("click", craftItems);
   $("craft-result-button").addEventListener("click", claimCraftResult);
+  $("recipe-book-open").addEventListener("click", () => $("recipe-book-dialog").showModal());
+  $("recipe-book-close").addEventListener("click", () => $("recipe-book-dialog").close());
+  $("recipe-book-dialog").addEventListener("click", event => {
+    if (event.target === $("recipe-book-dialog")) $("recipe-book-dialog").close();
+  });
   $("craft-slot-1").addEventListener("click", () => clearCraftSlot(0));
   $("craft-slot-2").addEventListener("click", () => clearCraftSlot(1));
   document.querySelectorAll("[data-craft-type]").forEach(button=>button.addEventListener("click",()=>{
