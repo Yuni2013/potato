@@ -251,6 +251,7 @@
     renderFertilizers();
     renderCraftInventory();
     renderCraftSlots();
+    renderRecipeBook();
     renderShop();
     renderResearch();
     renderProfile();
@@ -751,6 +752,50 @@
       el.appendChild(button);
     });
     renderCraftSlots();
+  }
+
+  function renderRecipeBook() {
+    const el = $("recipe-book");
+    if (!el) return;
+    el.innerHTML = "";
+    const types = [
+      { id: "potato", label: "감자 조합" },
+      { id: "fertilizer", label: "비료 조합" },
+      { id: "byproduct", label: "부산물 조합" }
+    ];
+    types.forEach(type => {
+      const recipes = getRecipesForCraftType(type.id);
+      const discovered = state.discoveredRecipes[type.id] || [];
+      const section = document.createElement("section");
+      section.className = "recipe-book-group";
+      const heading = document.createElement("h4");
+      heading.textContent = type.label + " · " + discovered.filter(id => recipes.some(recipe => recipe.id === id)).length + " / " + recipes.length;
+      section.appendChild(heading);
+      if (!recipes.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty-note";
+        empty.textContent = "등록된 레시피가 없습니다.";
+        section.appendChild(empty);
+      } else {
+        const list = document.createElement("div");
+        list.className = "recipe-book-list";
+        recipes.forEach(recipe => {
+          const known = discovered.includes(recipe.id);
+          const row = document.createElement("article");
+          row.className = "recipe-book-card" + (known ? " discovered" : " undiscovered");
+          const title = document.createElement("strong");
+          title.textContent = known ? (recipe.name || craftItemName((recipe.category || type.id) + ":" + recipe.result)) : "미발견 레시피";
+          const detail = document.createElement("p");
+          detail.textContent = known
+            ? craftItemName(recipe.ingredients[0]) + " + " + craftItemName(recipe.ingredients[1]) + " → " + craftItemName((recipe.category || type.id) + ":" + recipe.result)
+            : "❔ + ❔ → ❔";
+          row.append(title, detail);
+          list.appendChild(row);
+        });
+        section.appendChild(list);
+      }
+      el.appendChild(section);
+    });
   }
 
   function clearCraftSlot(index) {
