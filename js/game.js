@@ -856,7 +856,7 @@
       : resultType === "fertilizer" ? Boolean(fertilizerById[resultId])
       : resultType === "byproduct" ? Boolean(byproductNames[resultId] || resultName)
       : false;
-    if (!validResult) {
+    if (recipe && !validResult) {
       $("craft-hint").textContent = "레시피 결과 데이터가 없습니다. 결과 종류와 ID를 확인하세요.";
       return;
     }
@@ -867,14 +867,21 @@
     }
     consumeCraftItem(a);
     consumeCraftItem(b);
-    state.pendingCraftResult = { type: resultType, id: resultId, name: resultName };
+    selectedCraftItems = [null, null];
+
     if (recipe) {
+      state.pendingCraftResult = { type: resultType, id: resultId, name: resultName };
       if (!state.discoveredRecipes[craftType]) state.discoveredRecipes[craftType] = [];
       if (!state.discoveredRecipes[craftType].includes(recipe.id)) state.discoveredRecipes[craftType].push(recipe.id);
+      const info = getCraftResultInfo(state.pendingCraftResult);
+      $("craft-hint").textContent = "조합 성공! 결과 칸을 눌러 " + info.name + "을(를) 획득하세요.";
+    } else if (Math.random() * 100 < state.craftSuccessChancePct) {
+      state.pendingCraftResult = { type: "byproduct", id: "mystery_residue", name: null };
+      $("craft-hint").textContent = "잘못된 조합이지만 부산물 획득 확률에 당첨됐습니다! 결과 칸을 눌러 획득하세요.";
+    } else {
+      state.pendingCraftResult = null;
+      $("craft-hint").textContent = "잘못된 조합입니다. 재료는 소모됐지만 부산물은 나오지 않았습니다.";
     }
-    selectedCraftItems = [null, null];
-    const info = getCraftResultInfo(state.pendingCraftResult);
-    $("craft-hint").textContent = (recipe ? "조합 성공! " : "잘못된 조합입니다. 부산물 획득! ") + "결과 칸을 눌러 " + info.name + "을(를) 획득하세요.";
     save();
     render();
   }
