@@ -17,6 +17,6 @@ window.POTATO_DATA = [
   { id: "crystal", name: "수정 감자", icon: "💎", image: "assets/potatoes/02.png", description: "반짝거린다.", growthMs: 120000, sellPrice: 213, seedPrice: 90 },
   { id: "compressed", name: "압축된 감자", icon: "🥔", image: "assets/potatoes/09.png", description: "강하게 압축되어 작고 단단해졌다.", growthMs: 45000, sellPrice: 70, seedPrice: 28 },
   { id: "water", name: "물 감자", icon: "💧", image: "assets/potatoes/10.png", description: "얼음 감자가 불꽃 감자의 열기로 녹아내렸다. 놀랍게도 형체를 유지하고 있다.", growthMs: 65000, sellPrice: 180, seedPrice: 45 },
-  { id: "ice_crystal", name: "얼음수정 감자", icon: "❄️", image: "assets/potatoes/11.png", description: "푸른 빛으로 빛난다. 냉기가 느껴진다.", growthMs: 85000, sellPrice: 320, seedPrice: 58 },
-  { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 85000, sellPrice: 330, seedPrice: 62 }
+  { id: "ice_crystal", name: "얼음수정 감자", icon: "❄️", image: "assets/potatoes/11.png", description: "푸른 빛으로 빛난다. 냉기가 느껴진다.", growthMs: 99999999900, sellPrice: 320, seedPrice: 58 },
+  { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 99999999900, sellPrice: 330, seedPrice: 62 }
 ];
