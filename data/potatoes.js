@@ -15,8 +15,8 @@ window.POTATO_DATA = [
   { id: "poison", name: "독 감자", icon: "☠️", image: "assets/potatoes/04.png", description: "먹고 100년 뒤 효과가 나타난다. 그래도 굳이 먹지는 말자.", growthMs: 45000, sellPrice: 56, seedPrice: 30, hasSeed: true },
   { id: "giant", name: "거대 감자", icon: "🪨", image: "assets/potatoes/03.png", description: "기본 감자에서 크기가 좀 커졌다.", growthMs: 90000, sellPrice: 146, seedPrice: 60, hasSeed: true },
   { id: "crystal", name: "수정 감자", icon: "💎", image: "assets/potatoes/02.png", description: "반짝거린다.", growthMs: 120000, sellPrice: 213, seedPrice: 90, hasSeed: true },
-  { id: "compressed", name: "압축된 감자", icon: "🥔", image: "assets/potatoes/09.png", description: "강하게 압축되어 작고 단단해졌다.", growthMs: 45000, sellPrice: 70, craftOnly: true, seedPrice: 28, hasSeed: false },
-  { id: "water", name: "물 감자", icon: "💧", image: "assets/potatoes/10.png", description: "얼음 감자가 불꽃 감자의 열기로 녹아내렸다. 놀랍게도 형체를 유지하고 있다.", growthMs: 150000, sellPrice: 180, craftOnly: true, seedPrice: 45, hasSeed: false },
-  { id: "ice_crystal", name: "얼음수정 감자", icon: "❄️", image: "assets/potatoes/11.png", description: "푸른 빛으로 빛난다. 냉기가 느껴진다.", growthMs: 180000, sellPrice: 320, craftOnly: true, seedPrice: 58, hasSeed: false },
-  { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 180000, sellPrice: 330, craftOnly: true, seedPrice: 62, hasSeed: false }
+  { id: "compressed", name: "압축된 감자", icon: "🥔", image: "assets/potatoes/09.png", description: "강하게 압축되어 작고 단단해졌다.", growthMs: 0, sellPrice: 70, craftOnly: true, seedPrice: 0, hasSeed: false },
+  { id: "water", name: "물 감자", icon: "💧", image: "assets/potatoes/10.png", description: "얼음 감자가 불꽃 감자의 열기로 녹아내렸다. 놀랍게도 형체를 유지하고 있다.", growthMs: 0, sellPrice: 180, craftOnly: true, seedPrice: 0, hasSeed: false },
+  { id: "ice_crystal", name: "얼음수정 감자", icon: "❄️", image: "assets/potatoes/11.png", description: "푸른 빛으로 빛난다. 냉기가 느껴진다.", growthMs: 0, sellPrice: 320, craftOnly: true, seedPrice: 0, hasSeed: false },
+  { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 0, sellPrice: 330, craftOnly: true, seedPrice: 0, hasSeed: false }
 ];
