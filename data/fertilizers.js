@@ -12,7 +12,7 @@ window.FERTILIZER_DATA = [
     name: "평범한 비료",
     icon: "🧪",
     description: "남은 성장 시간을 20% 단축합니다.",
-    price: 20,
+    price: 30,
     growthMultiplier: 0.80
   },
   {
@@ -20,7 +20,7 @@ window.FERTILIZER_DATA = [
     name: "좋은 비료",
     icon: "🧪",
     description: "남은 성장 시간을 35% 단축합니다.",
-    price: 20,
+    price: 35,
     growthMultiplier: 0.65
   },
   {
@@ -28,7 +28,7 @@ window.FERTILIZER_DATA = [
     name: "고급 비료",
     icon: "🧪",
     description: "남은 성장 시간을 80% 단축합니다.",
-    price: 20,
+    price: 60,
     growthMultiplier: 0.20
   }
 ];
