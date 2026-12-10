@@ -37,13 +37,13 @@
       return {
         ...fresh,
         ...saved,
-        seeds: { ...fresh.seeds, ...(saved.seeds || {}) },
+        seeds: Object.fromEntries(Object.entries({ ...fresh.seeds, ...(saved.seeds || {}) }).filter(([id]) => !potatoById[id]?.craftOnly)),
         harvested: { ...(saved.harvested || {}) },
         fertilizers: { ...(saved.fertilizers || {}) },
         byproducts: { ...(saved.byproducts || {}) },
         byproductAutoUse: { ...(saved.byproductAutoUse || {}) },
         luckyAuraPending: Boolean(saved.luckyAuraPending),
-        unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id]))])],
+        unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id] && !potatoById[id].craftOnly))])],
         mutationChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.mutationChancePct)) ? Number(saved.mutationChancePct) : fresh.mutationChancePct)),
         craftSuccessChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.craftSuccessChancePct)) ? Number(saved.craftSuccessChancePct) : fresh.craftSuccessChancePct)),
         stats: {
@@ -221,7 +221,7 @@
   function rollHarvestPotatoId(originalId, mutationChance = state.mutationChancePct) {
     if (originalId !== "basic" || potatoes.length < 2) return originalId;
     if (Math.random() * 100 >= Math.min(100, mutationChance)) return originalId;
-    const mutationTargets = potatoes.filter(p => p.id !== "basic");
+    const mutationTargets = potatoes.filter(p => p.id !== "basic" && !p.craftOnly);
     return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
   }
 
@@ -396,7 +396,9 @@
       const owned = count(state.harvested, potato.id);
       const card = document.createElement("article");
       card.className = "research-card potato-research-card";
-      if (!discovered) {
+      if (potato.craftOnly) {
+        card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>조합으로만 획득할 수 있는 감자입니다.</p><div class="research-cost">상점 등록 불가 · 조합 전용</div><button class="item-button" type="button" disabled>조합 전용</button>';
+      } else if (!discovered) {
         card.innerHTML = '<span class="research-mystery">❔</span><strong>?</strong><p>아직 발견하지 못한 감자입니다.</p><div class="research-cost">연구 재료: ? · 비용: ?</div><button class="item-button" type="button" disabled>미발견</button>';
       } else if (unlocked) {
         card.innerHTML = '<span>' + potatoVisual(potato) + '</span><strong>' + potato.name + '</strong><p>상점 등록이 완료되었습니다.</p><div class="research-cost">연구 완료</div><button class="item-button" type="button" disabled>등록 완료</button>';
@@ -416,7 +418,7 @@
 
   function researchPotato(id) {
     const potato = potatoById[id];
-    if (!potato || !state.stats.discoveredPotatoes.includes(id) || state.unlockedShopPotatoes.includes(id)) return;
+    if (!potato || potato.craftOnly || !state.stats.discoveredPotatoes.includes(id) || state.unlockedShopPotatoes.includes(id)) return;
     if (count(state.harvested, id) < 1 || state.coins < 100) {
       $("farm-hint").textContent = "연구에는 해당 감자 1개와 100 PT가 필요합니다.";
       return;
@@ -472,6 +474,7 @@
   }
 
   function buy(inventory, id, price) {
+    if (inventory === "seeds" && potatoById[id]?.craftOnly) return;
     if (state.coins < price) {
       alert("PT가 부족합니다.");
       return;
@@ -722,7 +725,7 @@
     $("craft-inventory-title").textContent = "보유 재료";
     const el = $("craft-inventory");
     el.innerHTML = "";
-    const items = craftInventoryItems();
+    const items = craftInventoryItems().filter(item => craftType !== "byproduct" || item.value.startsWith("byproduct:"));
     const selectedCounts = {};
     selectedCraftItems.filter(Boolean).forEach(value => { selectedCounts[value] = (selectedCounts[value] || 0) + 1; });
     if (!items.length) {
