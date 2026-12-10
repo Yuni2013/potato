@@ -221,7 +221,7 @@
   function rollHarvestPotatoId(originalId, mutationChance = state.mutationChancePct) {
     if (originalId !== "basic" || potatoes.length < 2) return originalId;
     if (Math.random() * 100 >= Math.min(100, mutationChance)) return originalId;
-    const mutationTargets = potatoes.filter(p => p.id !== "basic" && !p.craftOnly);
+    const mutationTargets = potatoes.filter(p => p.id !== "basic" && p.hasSeed && !p.craftOnly);
     return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
   }
 
@@ -363,7 +363,7 @@
   function renderShop() {
     shopPotatoesEl.innerHTML = "";
     shopFertilizersEl.innerHTML = "";
-    potatoes.filter(potato => state.unlockedShopPotatoes.includes(potato.id)).forEach(potato => {
+    potatoes.filter(potato => potato.hasSeed && !potato.craftOnly && state.unlockedShopPotatoes.includes(potato.id)).forEach(potato => {
       const row = document.createElement("div");
       row.className = "shop-row";
       row.innerHTML = '<span class="item-icon">' + potatoVisual(potato) + '</span><span class="item-info"><strong>' + potato.name + ' 씨감자</strong><small>' + potato.seedPrice + ' PT</small></span>';
@@ -475,7 +475,7 @@
   }
 
   function buy(inventory, id, price) {
-    if (inventory === "seeds" && potatoById[id]?.craftOnly) return;
+    if (inventory === "seeds" && (!potatoById[id]?.hasSeed || potatoById[id]?.craftOnly)) return;
     if (inventory === "fertilizers" && id !== "basic_fertilizer") return;
     if (state.coins < price) {
       alert("PT가 부족합니다.");
@@ -961,7 +961,8 @@
     const launcher = document.querySelector(".developer-launcher");
     if (launcher) launcher.hidden = !devMode;
     if (!devMode || panel.dataset.ready) return;
-    $("dev-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
+    $("dev-potato").innerHTML = potatoes.filter(p => p.hasSeed && !p.craftOnly).map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
+    $("dev-harvest-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
     $("dev-mutation-chance").value = String(state.mutationChancePct);
     $("dev-craft-chance").value = String(state.craftSuccessChancePct);
@@ -979,8 +980,15 @@
     });
     $("dev-add-potato").addEventListener("click", () => {
       const id = $("dev-potato").value;
-      if (!potatoById[id]) return;
+      if (!potatoById[id]?.hasSeed || potatoById[id]?.craftOnly) return;
       changeCount("seeds", id, 1);
+      discoverPotato(id);
+      save(); render();
+    });
+    $("dev-add-harvest-potato").addEventListener("click", () => {
+      const id = $("dev-harvest-potato").value;
+      if (!potatoById[id]) return;
+      changeCount("harvested", id, 1);
       discoverPotato(id);
       save(); render();
     });
