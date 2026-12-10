@@ -373,7 +373,7 @@
       row.appendChild(button);
       shopPotatoesEl.appendChild(row);
     });
-    fertilizers.forEach(fertilizer => {
+    fertilizers.filter(fertilizer => fertilizer.id === "basic_fertilizer").forEach(fertilizer => {
       const row = document.createElement("div");
       row.className = "shop-row";
       row.innerHTML = '<span class="item-icon">' + fertilizer.icon + '</span><span class="item-info"><strong>' + fertilizer.name + '</strong><small>' + fertilizer.price + ' PT</small></span>';
@@ -475,6 +475,7 @@
 
   function buy(inventory, id, price) {
     if (inventory === "seeds" && potatoById[id]?.craftOnly) return;
+    if (inventory === "fertilizers" && id !== "basic_fertilizer") return;
     if (state.coins < price) {
       alert("PT가 부족합니다.");
       return;
