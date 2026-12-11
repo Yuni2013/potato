@@ -11,6 +11,7 @@
 
   const defaultState = () => ({
     version: 1,
+    playerName: "농장주",
     coins: 100,
     seeds: { basic: 3 },
     harvested: {},
@@ -37,6 +38,7 @@
       return {
         ...fresh,
         ...saved,
+        playerName: typeof saved.playerName === "string" ? saved.playerName.trim().slice(0, 12) || "농장주" : "농장주",
         seeds: Object.fromEntries(Object.entries({ ...fresh.seeds, ...(saved.seeds || {}) }).filter(([id]) => !potatoById[id]?.craftOnly)),
         harvested: { ...(saved.harvested || {}) },
         fertilizers: { ...(saved.fertilizers || {}) },
@@ -434,7 +436,8 @@
   }
 
   function renderProfile() {
-    const total = map => Object.values(map).reduce((sum, amount) => sum + count({ value: amount }, "value"), 0);
+    $("profile-player-name").textContent = state.playerName || "농장주";
+    $("player-name-input").value = state.playerName || "농장주";
     $("profile-coins").textContent = state.coins.toLocaleString("ko-KR");
     $("profile-discovered").textContent = state.stats.discoveredPotatoes.length.toLocaleString("ko-KR");
     $("profile-crafts").textContent = state.stats.crafts.toLocaleString("ko-KR");
@@ -1031,6 +1034,28 @@
     if (seconds < 60) return seconds + "초";
     return Math.floor(seconds / 60) + "분 " + (seconds % 60) + "초";
   }
+
+  $("save-player-name").addEventListener("click", () => {
+    const input = $("player-name-input");
+    const name = input.value.trim();
+    if (!name) {
+      alert("이름을 입력하세요.");
+      input.focus();
+      return;
+    }
+    if (name.length > 12) {
+      alert("이름은 12자 이내로 입력하세요.");
+      input.focus();
+      return;
+    }
+    state.playerName = name;
+    save();
+    render();
+    $("farm-hint").textContent = "농장주 이름이 '" + name + "'(으)로 변경되었습니다.";
+  });
+  $("player-name-input").addEventListener("keydown", event => {
+    if (event.key === "Enter") $("save-player-name").click();
+  });
 
   $("sell-all").addEventListener("click", sellAll);
   $("plant-all").addEventListener("click", plantAll);
