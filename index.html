@@ -166,6 +166,7 @@
       <div class="profile-shortcuts">
         <button id="open-collection" class="profile-shortcut" type="button"><span>📖</span><strong>도감</strong></button>
         <button id="open-achievements" class="profile-shortcut" type="button"><span>🏆</span><strong>업적</strong><small>업적 확인</small></button>
+        <button id="open-titles" class="profile-shortcut" type="button"><span>🎖️</span><strong>칭호</strong><small>칭호 확인 및 장착</small></button>
       </div>
       <div class="profile-reset"><strong>데이터 관리</strong><p class="hint">게임 진행 상황을 처음부터 다시 시작합니다.</p><button id="reset" class="button button-danger" type="button">데이터 초기화</button></div>
     </section>
@@ -174,6 +175,12 @@
       <div class="section-heading"><div><span class="eyebrow">POTATO COLLECTION</span><h2>감자 도감</h2></div><button id="collection-back" class="button button-secondary" type="button">프로필로</button></div>
       <p id="collection-progress" class="hint" style="margin:0 0 12px">발견한 감자 0 / 0</p>
       <div id="collection-grid" class="collection-grid"></div>
+    </section>
+
+    <section class="panel" data-view="titles" hidden>
+      <div class="section-heading"><div><span class="eyebrow">TITLES</span><h2>칭호</h2></div><button id="titles-back" class="button button-secondary" type="button">프로필로</button></div>
+      <p id="title-progress" class="hint" style="margin:0 0 12px">획득한 칭호 0 / 13</p>
+      <div id="title-list" class="title-list"></div>
     </section>
 
     <section class="panel" data-view="achievements" hidden>
