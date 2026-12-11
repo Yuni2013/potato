@@ -184,10 +184,10 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "item-button";
-      button.textContent = equipped ? "장착 중" : unlocked ? "장착" : "잠김";
-      button.disabled = !unlocked || equipped;
+      button.textContent = equipped ? "해제" : unlocked ? "장착" : "잠김";
+      button.disabled = !unlocked;
       button.addEventListener("click", () => {
-        state.equippedTitle = title.id;
+        state.equippedTitle = equipped ? "" : title.id;
         save();
         render();
       });
