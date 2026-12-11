@@ -19,8 +19,10 @@
     byproducts: {},
     byproductAutoUse: {},
     luckyAuraPending: false,
-    stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0, sales: 0, earnedPT: 0, basicHarvests: 0, researchedPotatoes: 0 },
+    stats: { discoveredPotatoes: ["basic"], crafts: 0, harvests: 0, purchases: 0, sales: 0, earnedPT: 0, basicHarvests: 0, researchedPotatoes: 0, mutations: 0 },
     achievements: { claimed: [], hiddenUnlocked: [] },
+    unlockedTitles: [],
+    equippedTitle: "",
     unlockedShopPotatoes: ["basic"],
     mutationChancePct: 5,
     craftSuccessChancePct: 20,
@@ -56,12 +58,15 @@
           sales: Math.max(0, Number(saved.stats?.sales || 0)),
           earnedPT: Math.max(0, Number(saved.stats?.earnedPT || 0)),
           basicHarvests: Math.max(0, Number(saved.stats?.basicHarvests || 0)),
-          researchedPotatoes: Math.max(0, Number(saved.stats?.researchedPotatoes ?? ((saved.unlockedShopPotatoes || []).filter(id => id !== "basic").length)))
+          researchedPotatoes: Math.max(0, Number(saved.stats?.researchedPotatoes ?? ((saved.unlockedShopPotatoes || []).filter(id => id !== "basic").length))),
+          mutations: Math.max(0, Number(saved.stats?.mutations || 0))
         },
         achievements: {
           claimed: [...new Set(saved.achievements?.claimed || [])],
           hiddenUnlocked: [...new Set(saved.achievements?.hiddenUnlocked || [])]
         },
+        unlockedTitles: [...new Set((saved.unlockedTitles || []).filter(id => titleDefinitions.some(title => title.id === id)))],
+        equippedTitle: typeof saved.equippedTitle === "string" ? saved.equippedTitle : "",
         pendingCraftResult: saved.pendingCraftResult || null,
         field: Array.from({ length: FIELD_SIZE }, (_, i) => saved.field?.[i] || null)
       };
@@ -110,6 +115,7 @@
 
   function save() {
     checkAchievements();
+    checkTitles();
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     $("save-status").textContent = "저장 완료 · " + new Date().toLocaleTimeString("ko-KR");
   }
@@ -134,6 +140,62 @@
     { id: "discover_3", name: "감자 수집가", description: "감자 3종 발견하기", reward: 350, condition: () => state.stats.discoveredPotatoes.length >= 3 },
     { id: "research_3", name: "연구의 시작", description: "감자 3종 연구하기", reward: 350, condition: () => state.stats.researchedPotatoes >= 3 }
   ];
+  const titleDefinitions = [
+    { id: "novice_farmer", name: "초보 농부", description: "감자 10개 수확", condition: () => state.stats.harvests >= 10 },
+    { id: "diligent_farmer", name: "성실한 농부", description: "감자 100개 수확", condition: () => state.stats.harvests >= 100 },
+    { id: "veteran_farmer", name: "베테랑 농부", description: "감자 500개 수확", condition: () => state.stats.harvests >= 500 },
+    { id: "harvest_master", name: "수확의 달인", description: "감자 1,000개 수확", condition: () => state.stats.harvests >= 1000 },
+    { id: "potato_collector", name: "감자 수집가", description: "감자 종류 3개 발견", condition: () => state.stats.discoveredPotatoes.length >= 3 },
+    { id: "potato_lover", name: "감자 애호가", description: "감자 종류 5개 발견", condition: () => state.stats.discoveredPotatoes.length >= 5 },
+    { id: "small_merchant", name: "작은 장사꾼", description: "누적 1,000 PT 획득", condition: () => state.stats.earnedPT >= 1000 },
+    { id: "skilled_merchant", name: "유능한 상인", description: "누적 10,000 PT 획득", condition: () => state.stats.earnedPT >= 10000 },
+    { id: "experiment_beginner", name: "실험 입문자", description: "조합 1회 성공", condition: () => state.stats.crafts >= 1 },
+    { id: "researcher", name: "연구원", description: "연구 1회 완료", condition: () => state.stats.researchedPotatoes >= 1 },
+    { id: "lucky_farmer", name: "운 좋은 농부", description: "변이 감자 1회 획득", condition: () => state.stats.mutations >= 1 },
+    { id: "perfectionist", name: "완벽주의자", description: "일반 업적 모두 달성", condition: () => achievementDefinitions.every(item => item.condition()) },
+    { id: "potato_legend", name: "감자의 전설", description: "다른 칭호 12개 모두 획득", condition: () => titleDefinitions.slice(0, -1).every(item => state.unlockedTitles.includes(item.id)) }
+  ];
+
+  function checkTitles() {
+    if (!Array.isArray(state.unlockedTitles)) state.unlockedTitles = [];
+    titleDefinitions.forEach(title => {
+      if (!state.unlockedTitles.includes(title.id) && title.condition()) state.unlockedTitles.push(title.id);
+    });
+    if (!state.unlockedTitles.includes(state.equippedTitle)) state.equippedTitle = "";
+  }
+
+  function renderTitles() {
+    const list = $("title-list");
+    if (!list) return;
+    list.innerHTML = "";
+    titleDefinitions.forEach(title => {
+      const unlocked = state.unlockedTitles.includes(title.id);
+      const equipped = state.equippedTitle === title.id;
+      const row = document.createElement("article");
+      row.className = "title-card" + (unlocked ? " unlocked" : "");
+      const info = document.createElement("div");
+      info.className = "title-info";
+      const name = document.createElement("strong");
+      name.textContent = title.name;
+      const desc = document.createElement("small");
+      desc.textContent = unlocked ? title.description + " · 획득 완료" : title.description + " · 미획득";
+      info.append(name, desc);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "item-button";
+      button.textContent = equipped ? "장착 중" : unlocked ? "장착" : "잠김";
+      button.disabled = !unlocked || equipped;
+      button.addEventListener("click", () => {
+        state.equippedTitle = title.id;
+        save();
+        render();
+      });
+      row.append(info, button);
+      list.appendChild(row);
+    });
+    $("title-progress").textContent = "획득한 칭호 " + state.unlockedTitles.length + " / " + titleDefinitions.length;
+  }
+
   const hiddenAchievementDefinitions = [
     { id: "secret_tabs", name: "비밀 암호", description: "하단 탭을 3156241 순서로 누르기", reward: 1000 },
     { id: "secret_title", name: "집요한 클릭", description: "게임 제목을 3초 안에 10번 클릭하기", reward: 1500 }
@@ -257,6 +319,7 @@
     renderShop();
     renderResearch();
     renderProfile();
+    renderTitles();
     renderCollection();
     renderAchievements();
     renderByproducts();
@@ -437,6 +500,8 @@
 
   function renderProfile() {
     $("profile-player-name").textContent = state.playerName || "농장주";
+    const equipped = titleDefinitions.find(title => title.id === state.equippedTitle);
+    $("profile-equipped-title").textContent = equipped ? "「" + equipped.name + "」" : "칭호 없음";
     $("player-name-input").value = state.playerName || "농장주";
     $("profile-coins").textContent = state.coins.toLocaleString("ko-KR");
     $("profile-discovered").textContent = state.stats.discoveredPotatoes.length.toLocaleString("ko-KR");
@@ -533,6 +598,7 @@
       state.luckyAuraPending = false;
       changeCount("harvested", harvestedPotatoId, 1);
       state.stats.harvests += 1;
+      if (harvestedPotatoId !== crop.potatoId) state.stats.mutations += 1;
       if (harvestedPotatoId === "basic") state.stats.basicHarvests += 1;
       discoverPotato(harvestedPotatoId);
       state.field[index] = null;
@@ -1116,6 +1182,7 @@
     setupNavigation();
     setupSecretAchievements();
     setupShopTabs();
+    save();
     render();
     setInterval(renderFarm, 1000);
   }
