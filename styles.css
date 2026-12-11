@@ -242,3 +242,7 @@ button.craft-slot:active{transform:scale(.97)}
 .profile-name-controls input{flex:1;min-width:0;border:1px solid #dfe6d8;border-radius:9px;padding:10px;background:white;font:inherit;color:#354631}
 .profile-name-controls input:focus{outline:2px solid #9ab68b;outline-offset:1px}
 .profile-name-editor .hint{margin:7px 0 0}
+
+
+/* v0.5.0 titles */
+.equipped-title{margin:8px 0 0 67px;font-size:12px;font-weight:800;color:#66834f}.titles-section{margin-top:18px;padding-top:16px;border-top:1px solid #e8eee2}.title-list{display:grid;gap:8px}.title-card{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #edf0e9;border-radius:12px;background:#f7f8f5}.title-card.unlocked{border-color:#c9d9be;background:#f3f8ee}.title-info{min-width:0;flex:1}.title-info strong{display:block;font-size:13px;color:#3e5d35}.title-info small{display:block;margin-top:3px;font-size:10px;color:#899484}.title-card .item-button{min-width:64px}.title-card .item-button:disabled{opacity:.55}
