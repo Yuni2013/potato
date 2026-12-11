@@ -65,7 +65,7 @@
           claimed: [...new Set(saved.achievements?.claimed || [])],
           hiddenUnlocked: [...new Set(saved.achievements?.hiddenUnlocked || [])]
         },
-        unlockedTitles: [...new Set((saved.unlockedTitles || []).filter(id => titleDefinitions.some(title => title.id === id)))],
+        unlockedTitles: [...new Set(saved.unlockedTitles || [])],
         equippedTitle: typeof saved.equippedTitle === "string" ? saved.equippedTitle : "",
         pendingCraftResult: saved.pendingCraftResult || null,
         field: Array.from({ length: FIELD_SIZE }, (_, i) => saved.field?.[i] || null)
@@ -158,6 +158,7 @@
 
   function checkTitles() {
     if (!Array.isArray(state.unlockedTitles)) state.unlockedTitles = [];
+    state.unlockedTitles = state.unlockedTitles.filter(id => titleDefinitions.some(title => title.id === id));
     titleDefinitions.forEach(title => {
       if (!state.unlockedTitles.includes(title.id) && title.condition()) state.unlockedTitles.push(title.id);
     });
