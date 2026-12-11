@@ -28,6 +28,7 @@
     craftSuccessChancePct: 20,
     pendingCraftResult: null,
     discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
+    missions: { daily: { period: "", progress: {}, claimed: [] }, weekly: { period: "", progress: {}, claimed: [] } },
     field: Array.from({ length: FIELD_SIZE }, () => null)
   });
 
@@ -68,6 +69,7 @@
         unlockedTitles: [...new Set(saved.unlockedTitles || [])],
         equippedTitle: typeof saved.equippedTitle === "string" ? saved.equippedTitle : "",
         pendingCraftResult: saved.pendingCraftResult || null,
+        missions: { daily: { period: String(saved.missions?.daily?.period || ""), progress: { ...(saved.missions?.daily?.progress || {}) }, claimed: [...new Set(saved.missions?.daily?.claimed || [])] }, weekly: { period: String(saved.missions?.weekly?.period || ""), progress: { ...(saved.missions?.weekly?.progress || {}) }, claimed: [...new Set(saved.missions?.weekly?.claimed || [])] } },
         field: Array.from({ length: FIELD_SIZE }, (_, i) => saved.field?.[i] || null)
       };
     } catch (error) {
@@ -112,6 +114,14 @@
     buttons.forEach(button => button.addEventListener("click", () => showView(button.dataset.target)));
     showView("farm");
   }
+
+  const missionDefinitions = { daily: [{id:"daily_harvest",name:"감자 수확하기",description:"감자 5개 수확",type:"harvest",target:5,reward:50},{id:"daily_sell",name:"감자 판매하기",description:"감자 3개 판매",type:"sell",target:3,reward:40},{id:"daily_fertilize",name:"비료 사용하기",description:"비료 2회 사용",type:"fertilize",target:2,reward:60}], weekly: [{id:"weekly_harvest",name:"수확 전문가",description:"감자 30개 수확",type:"harvest",target:30,reward:250},{id:"weekly_sell",name:"판매 전문가",description:"감자 20개 판매",type:"sell",target:20,reward:200},{id:"weekly_craft",name:"제작 장인",description:"아이템 5개 제작",type:"craft",target:5,reward:300},{id:"weekly_mutation",name:"변이 감자 획득",description:"변이 감자 3개 획득",type:"mutation",target:3,reward:350}] };
+  function localDateKey(date=new Date()){return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");}
+  function missionPeriod(category){const date=new Date();if(category==="daily")return localDateKey(date);date.setHours(0,0,0,0);date.setDate(date.getDate()-((date.getDay()+6)%7));return localDateKey(date);}
+  function refreshMissionPeriods(){if(!state.missions)state.missions={};["daily","weekly"].forEach(category=>{const period=missionPeriod(category);if(!state.missions[category]||state.missions[category].period!==period)state.missions[category]={period,progress:{},claimed:[]};});}
+  function addMissionProgress(type,amount=1){refreshMissionPeriods();["daily","weekly"].forEach(category=>missionDefinitions[category].filter(m=>m.type===type).forEach(m=>{const current=Number(state.missions[category].progress[m.id]||0);state.missions[category].progress[m.id]=Math.min(m.target,current+amount);}));}
+  function claimMissionReward(category,id){refreshMissionPeriods();const mission=missionDefinitions[category]?.find(m=>m.id===id);const data=state.missions[category];if(!mission||!data||data.claimed.includes(id)||Number(data.progress[id]||0)<mission.target)return;data.claimed.push(id);addPT(mission.reward);save();render();$("farm-hint").textContent=mission.name+" 보상 "+mission.reward+" PT를 받았습니다.";}
+  function renderMissions(){refreshMissionPeriods();["daily","weekly"].forEach(category=>{const target=$(category+"-mission-list");if(!target)return;const data=state.missions[category];target.innerHTML=missionDefinitions[category].map(m=>{const progress=Math.min(m.target,Number(data.progress[m.id]||0));const claimed=data.claimed.includes(m.id);const complete=progress>=m.target;const button=claimed?'<button class="item-button" type="button" disabled>수령 완료</button>':'<button class="item-button" type="button" data-claim-mission="'+category+':'+m.id+'"'+(complete?"":" disabled")+'>보상 받기</button>';return '<article class="mission-card'+(complete?" completed":"")+'"><div class="mission-info"><strong>'+m.name+'</strong><p>'+m.description+'</p><div class="mission-progress"><span style="width:'+(progress/m.target*100)+'%"></span></div><small>'+progress+' / '+m.target+' · 보상 '+m.reward+' PT</small></div>'+button+'</article>';}).join("");});}
 
   function save() {
     checkAchievements();
@@ -323,6 +333,7 @@
     renderTitles();
     renderCollection();
     renderAchievements();
+    renderMissions();
     renderByproducts();
     renderDeveloperTools();
   }
@@ -599,7 +610,8 @@
       state.luckyAuraPending = false;
       changeCount("harvested", harvestedPotatoId, 1);
       state.stats.harvests += 1;
-      if (harvestedPotatoId !== crop.potatoId) state.stats.mutations += 1;
+      addMissionProgress("harvest", 1);
+      if (harvestedPotatoId !== crop.potatoId) { state.stats.mutations += 1; addMissionProgress("mutation", 1); }
       if (harvestedPotatoId === "basic") state.stats.basicHarvests += 1;
       discoverPotato(harvestedPotatoId);
       state.field[index] = null;
@@ -643,6 +655,7 @@
     crop.plantedAt = now - progress * newTotal;
     crop.fertilizerId = fertilizer.id;
     changeCount("fertilizers", fertilizer.id, -1);
+    addMissionProgress("fertilize", 1);
     if (!silent) {
       $("farm-hint").textContent = fertilizer.name + "를 사용했습니다. 다른 밭에도 계속 사용할 수 있습니다.";
       save();
@@ -690,6 +703,7 @@
       return;
     }
     state.stats.sales += soldCount;
+    addMissionProgress("sell", soldCount);
     addPT(total);
     $("farm-hint").textContent = "감자를 판매해 " + total + " PT를 얻었습니다.";
     save();
@@ -703,6 +717,7 @@
     if(!potato || count(state.harvested,id)<1) return;
     changeCount("harvested",id,-1);
     state.stats.sales += 1;
+    addMissionProgress("sell", 1);
     addPT(potato.sellPrice);
     $("farm-hint").textContent=potato.name+" 1개를 판매해 "+potato.sellPrice+" PT를 얻었습니다.";
     save(); render();
@@ -788,6 +803,7 @@
     const info = getCraftResultInfo(result);
     $("craft-hint").textContent = info.name + "을(를) 획득했습니다!";
     state.stats.crafts += 1;
+    addMissionProgress("craft", 1);
     state.pendingCraftResult = null;
     save();
     render();
@@ -1150,6 +1166,9 @@
   $("collection-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("open-achievements").addEventListener("click",()=>window.POTATO_NAVIGATE("achievements"));
   $("open-titles").addEventListener("click",()=>window.POTATO_NAVIGATE("titles"));
+  $("open-missions").addEventListener("click",()=>window.POTATO_NAVIGATE("missions"));
+  $("missions-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
+  document.addEventListener("click",event=>{const button=event.target.closest("[data-claim-mission]");if(button){const [category,id]=button.dataset.claimMission.split(":");claimMissionReward(category,id);}});
   $("titles-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("achievements-back").addEventListener("click",()=>window.POTATO_NAVIGATE("profile"));
   $("close-developer").addEventListener("click",()=>$("developer-dialog").close());
@@ -1182,6 +1201,7 @@
       $("open-developer").hidden = false;
       setupDeveloperTools();
     }
+    refreshMissionPeriods();
     setupNavigation();
     setupSecretAchievements();
     setupShopTabs();
