@@ -18,5 +18,6 @@ window.POTATO_DATA = [
   { id: "compressed", name: "압축된 감자", icon: "🥔", image: "assets/potatoes/09.png", description: "강하게 압축되어 작고 단단해졌다.", growthMs: 0, sellPrice: 70, craftOnly: true, seedPrice: 0, hasSeed: false },
   { id: "water", name: "물 감자", icon: "💧", image: "assets/potatoes/10.png", description: "얼음 감자가 불꽃 감자의 열기로 녹아내렸다. 놀랍게도 형체를 유지하고 있다.", growthMs: 0, sellPrice: 180, craftOnly: true, seedPrice: 0, hasSeed: false },
   { id: "ice_crystal", name: "얼음수정 감자", icon: "❄️", image: "assets/potatoes/11.png", description: "푸른 빛으로 빛난다. 냉기가 느껴진다.", growthMs: 0, sellPrice: 320, craftOnly: true, seedPrice: 0, hasSeed: false },
-  { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 0, sellPrice: 320, craftOnly: true, seedPrice: 0, hasSeed: false }
+  { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 0, sellPrice: 320, craftOnly: true, seedPrice: 0, hasSeed: false },
+  { id: "mini", name: "미니 감자", icon: "🥔", image: "assets/potatoes/13.png", description: "작은 감자다. 그런데 좀 많이 작은 것 같다.", growthMs: 30000, sellPrice: 40, seedPrice: 20, hasSeed: true }
 ];
