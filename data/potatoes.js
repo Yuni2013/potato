@@ -19,9 +19,9 @@ window.POTATO_DATA = [
   { id: "water", name: "물 감자", icon: "💧", image: "assets/potatoes/10.png", description: "얼음 감자가 불꽃 감자의 열기로 녹아내렸다. 놀랍게도 형체를 유지하고 있다.", growthMs: 0, sellPrice: 180, craftOnly: true, seedPrice: 0, hasSeed: false },
   { id: "ice_crystal", name: "얼음수정 감자", icon: "❄️", image: "assets/potatoes/11.png", description: "푸른 빛으로 빛난다. 냉기가 느껴진다.", growthMs: 0, sellPrice: 320, craftOnly: true, seedPrice: 0, hasSeed: false },
   { id: "fire_crystal", name: "불꽃수정 감자", icon: "🔶", image: "assets/potatoes/12.png", description: "붉은 빛으로 빛난다. 온기가 느껴진다.", growthMs: 0, sellPrice: 320, craftOnly: true, seedPrice: 0, hasSeed: false },
-  { id: "mini", name: "미니 감자", icon: "🥔", image: "assets/potatoes/13.png", description: "작은 감자다. 그런데 좀 많이 작은 것 같다.", growthMs: 30000, sellPrice: 40, seedPrice: 20, hasSeed: true },
-  { id: "mini_water", name: "물", icon: "💧", description: "미니 감자에서 얻은 물이다.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true, collection: false },
-  { id: "starch", name: "녹말", icon: "🥣", description: "미니 감자에서 얻은 녹말이다.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true, collection: false },
-  { id: "vitamin_c", name: "비타민 C", icon: "🍊", description: "미니 감자에서 얻은 비타민 C다.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true, collection: false },
-  { id: "protein", name: "단백질", icon: "💪", description: "미니 감자에서 얻은 단백질이다.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true, collection: false }
+  { id: "mini", name: "미니 감자", icon: "🥔", image: "assets/potatoes/13.png", description: "작은 감자다. 그런데 좀 많이 작은 것 같다.(1㎛)", growthMs: 30000, sellPrice: 40, seedPrice: 20, hasSeed: true },
+  { id: "mini_water", name: "물", icon: "💧", description: "물. 감자의 약 75%를 차지한다. 화학식은 H₂O.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true },
+  { id: "starch", name: "녹말", icon: "🥣", description: "녹말. 감자의 약 13~20%를 차지한다. 화학식은 C₆H₁₀O₅.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true },
+  { id: "vitamin_c", name: "비타민 C", icon: "🍊", description: "비타민 C. 감자에 풍부하게 들어있다. 화학식은 C₆H₈O₆.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true },
+  { id: "protein", name: "단백질", icon: "💪", description: "단백질. 감자의 약 1.5~2.6%를 차지한다. 아쉽게도 아미노산들이 펩타이드 결합으로 길게 이어진 고분자라 화학식으로 나타내지 않는다.", growthMs: 0, sellPrice: 40, hasSeed: false, craftOnly: true }
 ];
