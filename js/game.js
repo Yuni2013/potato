@@ -140,7 +140,7 @@
   }
 
   function discoverPotato(id) {
-    if (potatoById[id] && !state.stats.discoveredPotatoes.includes(id)) state.stats.discoveredPotatoes.push(id);
+    if (potatoById[id] && potatoById[id].collection !== false && !state.stats.discoveredPotatoes.includes(id)) state.stats.discoveredPotatoes.push(id);
   }
 
   const achievementDefinitions = [
@@ -298,6 +298,16 @@
     if (Math.random() * 100 >= Math.min(100, mutationChance)) return originalId;
     const mutationTargets = potatoes.filter(p => p.id !== "basic" && p.hasSeed && !p.craftOnly);
     return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
+  }
+
+  function rollHarvestResultId(originalId, mutationChance = state.mutationChancePct) {
+    if (originalId !== "mini") return rollHarvestPotatoId(originalId, mutationChance);
+    const roll = Math.random() * 100;
+    if (roll < 3) return "mini_water";
+    if (roll < 6) return "starch";
+    if (roll < 9) return "vitamin_c";
+    if (roll < 12) return "protein";
+    return "mini";
   }
 
   function potatoVisual(potato) {
@@ -526,9 +536,10 @@
     const grid = $("collection-grid");
     if (!grid) return;
     const discovered = new Set(state.stats.discoveredPotatoes);
-    $("collection-progress").textContent = "발견한 감자 " + discovered.size + " / " + potatoes.length;
+    const collectiblePotatoes = potatoes.filter(potato => potato.collection !== false);
+    $("collection-progress").textContent = "발견한 감자 " + discovered.size + " / " + collectiblePotatoes.length;
     grid.innerHTML = "";
-    potatoes.forEach(potato => {
+    potatoes.filter(potato => potato.collection !== false).forEach(potato => {
       const isDiscovered = discovered.has(potato.id);
       const card = document.createElement("article");
       card.className = "collection-card" + (isDiscovered ? "" : " undiscovered");
@@ -605,20 +616,22 @@
         state.luckyAuraPending = true;
       }
       const mutationChance = state.luckyAuraPending ? state.mutationChancePct * 2 : state.mutationChancePct;
-      const harvestedPotatoId = rollHarvestPotatoId(crop.potatoId, mutationChance);
+      const harvestedPotatoId = rollHarvestResultId(crop.potatoId, mutationChance);
       const usedLuckyAura = state.luckyAuraPending;
       state.luckyAuraPending = false;
       changeCount("harvested", harvestedPotatoId, 1);
       state.stats.harvests += 1;
       addMissionProgress("harvest", 1);
-      if (harvestedPotatoId !== crop.potatoId) { state.stats.mutations += 1; addMissionProgress("mutation", 1); }
+      if (crop.potatoId === "basic" && harvestedPotatoId !== "basic") { state.stats.mutations += 1; addMissionProgress("mutation", 1); }
       if (harvestedPotatoId === "basic") state.stats.basicHarvests += 1;
       discoverPotato(harvestedPotatoId);
       state.field[index] = null;
       const harvestedPotato = potatoById[harvestedPotatoId];
       $("farm-hint").textContent = harvestedPotatoId === crop.potatoId
         ? "수확 완료! " + harvestedPotato.name + " 1개를 얻었습니다."
-        : "변이 발생! " + harvestedPotato.name + " 1개를 얻었습니다.";
+        : crop.potatoId === "mini"
+          ? "특수 수확! " + harvestedPotato.name + " 1개를 얻었습니다."
+          : "변이 발생! " + harvestedPotato.name + " 1개를 얻었습니다.";
       save();
       render();
       return;
