@@ -23,5 +23,5 @@ window.POTATO_DATA = [
   { id: "mini_water", name: "물", icon: "💧", image: "assets/potatoes/14.png", description: "물. 감자의 약 75%를 차지한다. 화학식은 H₂O.", growthMs: 0, sellPrice: 100, hasSeed: false, craftOnly: true },
   { id: "starch", name: "녹말", icon: "🥣", image: "assets/potatoes/15.png", description: "녹말. 감자의 약 13~20%를 차지한다. 화학식은 (C₆H₁₀O₅)ₙ.", growthMs: 0, sellPrice: 100, hasSeed: false, craftOnly: true },
   { id: "vitamin_c", name: "비타민 C", icon: "🍊", image: "assets/potatoes/16.png", description: "비타민 C. 감자에 풍부하게 들어있다. 화학식은 C₆H₈O₆.", growthMs: 0, sellPrice: 100, hasSeed: false, craftOnly: true },
-  { id: "protein", name: "단백질", icon: "💪", image: "assets/potatoes/17.png", description: "단백질. 감자의 약 1.5~2.6%를 차지한다. 아쉽게도 고분자 단백질로, 고정된 화학식이 없다.", growthMs: 0, sellPrice: 100, hasSeed: false, craftOnly: true }
+  { id: "protein", name: "단백질", icon: "💪", image: "assets/potatoes/17.png", description: "단백질. 감자의 약 1.5~2.6%를 차지한다. 아쉽게도 고분자 단백질로, 고정된 화학식이 없다. 참고로 이미지는 파타틴으로 감자의 주요 단백질 중 하나다.", growthMs: 0, sellPrice: 100, hasSeed: false, craftOnly: true }
 ];
