@@ -4,7 +4,7 @@
   const CURRENT_VERSION = "0.6.1";
   const STORAGE_KEY = "potato_update_log_seen";
   const updates = [
-    { version: "0.6.1", title: "미니 감자 및 변이 확장", notes: [
+    { version: "0.6.1", title: "변이 시스템 확장", notes: [
       "신규 감자 추가",
       "미니 감자 수확 변이 시스템 추가",
       "개발자 도구의 변이 확률 적용 개선",
