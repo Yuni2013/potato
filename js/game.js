@@ -293,10 +293,15 @@
     });
   }
 
+  function rollChance(chancePct) {
+    const chance = Math.min(100, Math.max(0, Number(chancePct) || 0));
+    return Math.random() * 100 < chance;
+  }
+
   function rollHarvestPotatoId(originalId, mutationChance = state.mutationChancePct) {
     if (originalId !== "basic" || potatoes.length < 2) return originalId;
-    if (Math.random() * 100 >= Math.min(100, mutationChance)) return originalId;
     const mutationTargets = potatoes.filter(p => p.id !== "basic" && p.hasSeed && !p.craftOnly);
+    if (!mutationTargets.length || !rollChance(mutationChance)) return originalId;
     return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
   }
 
@@ -974,7 +979,7 @@
       if (!state.discoveredRecipes[craftType].includes(recipe.id)) state.discoveredRecipes[craftType].push(recipe.id);
       const info = getCraftResultInfo(state.pendingCraftResult);
       $("craft-hint").textContent = "조합 성공! 결과 칸을 눌러 " + info.name + "을(를) 획득하세요.";
-    } else if (Math.random() * 100 < state.craftSuccessChancePct) {
+    } else if (rollChance(state.craftSuccessChancePct)) {
       state.pendingCraftResult = { type: "byproduct", id: "mystery_residue", name: null };
       $("craft-hint").textContent = "잘못된 조합이지만 부산물 획득 확률에 당첨됐습니다! 결과 칸을 눌러 획득하세요.";
     } else {
@@ -1101,6 +1106,7 @@
       const chance = Number($("dev-craft-chance").value);
       if (!Number.isFinite(chance) || chance < 0 || chance > 100) return alert("부산물 제작 확률은 0~100 사이로 입력하세요.");
       state.craftSuccessChancePct = chance;
+      $("dev-craft-chance").value = String(chance);
       $("dev-craft-current").textContent = chance + "%";
       save(); render();
     });
@@ -1108,6 +1114,7 @@
       const chance = Number($("dev-mutation-chance").value);
       if (!Number.isFinite(chance) || chance < 0 || chance > 100) return alert("변이 확률은 0~100 사이로 입력하세요.");
       state.mutationChancePct = chance;
+      $("dev-mutation-chance").value = String(chance);
       $("dev-mutation-current").textContent = chance + "%";
       save(); render();
     });
