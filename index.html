@@ -13,7 +13,7 @@
       <p class="eyebrow">POTATO · prototype</p>
       <h1 id="game-title">🥔 POTATO</h1>
     </div>
-    <div class="topbar-actions"><button id="open-developer" class="dev-fab" type="button" aria-label="개발자 도구 열기" title="개발자 도구" hidden>🛠️</button><div class="money"><span>보유 PT</span><strong id="coins">0</strong> PT</div></div>
+    <div class="topbar-actions"><button id="open-update-log" class="update-log-button" type="button" aria-label="업데이트 내역 열기">📢<span>업데이트</span><i id="update-log-new" class="update-log-new">NEW</i></button><button id="open-developer" class="dev-fab" type="button" aria-label="개발자 도구 열기" title="개발자 도구" hidden>🛠️</button><div class="money"><span>보유 PT</span><strong id="coins">0</strong> PT</div></div>
   </header>
 
   <main>
@@ -33,6 +33,8 @@
       <div class="section-heading"><div><span class="eyebrow">SEEDS</span><h2>씨감자</h2></div></div>
       <div id="seeds" class="item-list"></div>
     </section>
+
+    <dialog id="update-log-dialog" class="update-log-dialog" aria-labelledby="update-log-title"><div class="update-log-dialog-panel"><div class="section-heading"><div><span class="eyebrow">UPDATE HISTORY</span><h2 id="update-log-title">업데이트 내역</h2></div><button id="update-log-close" class="button button-secondary" type="button">닫기</button></div><div id="update-log-list" class="update-log-list"></div></div></dialog>
 
     <dialog id="recipe-book-dialog" class="recipe-book-dialog" aria-labelledby="recipe-book-title">
       <div class="recipe-book-dialog-panel">
@@ -216,5 +218,6 @@
   <script src="data/fertilizers.js?v=003"></script>
   <script src="data/recipes.js?v=003"></script>
   <script src="js/game.js?v=037"></script>
+  <script src="js/update-log.js?v=001"></script>
 </body>
 </html>
