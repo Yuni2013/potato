@@ -294,15 +294,21 @@
   }
 
   function rollChance(chancePct) {
-    const chance = Math.min(100, Math.max(0, Number(chancePct) || 0));
+    const numericChance = Number(chancePct);
+    const chance = Number.isFinite(numericChance) ? Math.min(100, Math.max(0, numericChance)) : 0;
+    if (chance <= 0) return false;
+    if (chance >= 100) return true;
     return Math.random() * 100 < chance;
   }
 
   function rollHarvestPotatoId(originalId, mutationChance = state.mutationChancePct) {
-    if (originalId !== "basic" || potatoes.length < 2) return originalId;
-    const mutationTargets = potatoes.filter(p => p.id !== "basic" && p.hasSeed && !p.craftOnly);
-    if (!mutationTargets.length || !rollChance(mutationChance)) return originalId;
-    return mutationTargets[Math.floor(Math.random() * mutationTargets.length)].id;
+    if (originalId !== "basic") return originalId;
+    const mutationTargets = potatoes.filter(p =>
+      p.id !== "basic" && p.hasSeed === true && p.craftOnly !== true
+    );
+    if (mutationTargets.length === 0 || !rollChance(mutationChance)) return originalId;
+    const targetIndex = Math.floor(Math.random() * mutationTargets.length);
+    return mutationTargets[targetIndex].id;
   }
 
   function rollHarvestResultId(originalId, mutationChance = state.mutationChancePct) {
@@ -1064,14 +1070,15 @@
     panel.hidden = false;
     const launcher = document.querySelector(".developer-launcher");
     if (launcher) launcher.hidden = !devMode;
-    if (!devMode || panel.dataset.ready) return;
+    if (!devMode) return;
+    $("dev-craft-current").textContent = state.craftSuccessChancePct + "%";
+    $("dev-mutation-current").textContent = state.mutationChancePct + "%";
+    if (panel.dataset.ready) return;
     $("dev-potato").innerHTML = potatoes.filter(p => p.hasSeed && !p.craftOnly).map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-harvest-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
     $("dev-mutation-chance").value = String(state.mutationChancePct);
     $("dev-craft-chance").value = String(state.craftSuccessChancePct);
-    $("dev-craft-current").textContent = state.craftSuccessChancePct + "%";
-    $("dev-mutation-current").textContent = state.mutationChancePct + "%";
     panel.dataset.ready = "1";
   }
 
@@ -1114,9 +1121,12 @@
       const chance = Number($("dev-mutation-chance").value);
       if (!Number.isFinite(chance) || chance < 0 || chance > 100) return alert("변이 확률은 0~100 사이로 입력하세요.");
       state.mutationChancePct = chance;
-      $("dev-mutation-chance").value = String(chance);
-      $("dev-mutation-current").textContent = chance + "%";
-      save(); render();
+      save();
+      const savedChance = loadState().mutationChancePct;
+      state.mutationChancePct = savedChance;
+      $("dev-mutation-chance").value = String(savedChance);
+      $("dev-mutation-current").textContent = savedChance + "%";
+      render();
     });
     $("dev-add-byproduct").addEventListener("click", () => {
       const id = $("dev-byproduct-id").value.trim();
