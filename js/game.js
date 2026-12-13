@@ -313,12 +313,10 @@
 
   function rollHarvestResultId(originalId, mutationChance = state.mutationChancePct) {
     if (originalId !== "mini") return rollHarvestPotatoId(originalId, mutationChance);
-    const roll = Math.random() * 100;
-    if (roll < 3) return "mini_water";
-    if (roll < 6) return "starch";
-    if (roll < 9) return "vitamin_c";
-    if (roll < 12) return "protein";
-    return "mini";
+    if (!rollChance(mutationChance)) return "mini";
+    const mutationTargets = ["mini_water", "starch", "vitamin_c", "protein"];
+    const targetIndex = Math.floor(Math.random() * mutationTargets.length);
+    return mutationTargets[targetIndex];
   }
 
   function potatoVisual(potato) {
