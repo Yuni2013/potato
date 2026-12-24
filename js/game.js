@@ -24,7 +24,7 @@
     unlockedTitles: [],
     equippedTitle: "",
     unlockedShopPotatoes: ["basic"],
-    mutationChancePct: 5,
+    mutationChances: Object.fromEntries(potatoes.filter(p => p.id !== "basic" && (p.hasSeed === true || ["mini_water", "starch", "vitamin_c", "protein"].includes(p.id))).map(p => [p.id, Number(p.mutationChancePct ?? 5)])),
     craftSuccessChancePct: 20,
     pendingCraftResult: null,
     discoveredRecipes: { potato: [], fertilizer: [], specialFertilizer: [], byproduct: [] },
@@ -49,7 +49,10 @@
         byproductAutoUse: { ...(saved.byproductAutoUse || {}) },
         luckyAuraPending: Boolean(saved.luckyAuraPending),
         unlockedShopPotatoes: [...new Set(["basic", ...((saved.unlockedShopPotatoes || []).filter(id => potatoById[id] && !potatoById[id].craftOnly))])],
-        mutationChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.mutationChancePct)) ? Number(saved.mutationChancePct) : fresh.mutationChancePct)),
+        mutationChances: Object.fromEntries(Object.entries(fresh.mutationChances).map(([id, defaultChance]) => {
+          const savedChance = saved.mutationChances?.[id];
+          return [id, Math.min(100, Math.max(0, Number.isFinite(Number(savedChance)) ? Number(savedChance) : defaultChance))];
+        })),
         craftSuccessChancePct: Math.min(100, Math.max(0, Number.isFinite(Number(saved.craftSuccessChancePct)) ? Number(saved.craftSuccessChancePct) : fresh.craftSuccessChancePct)),
         stats: {
           discoveredPotatoes: [...new Set(["basic", ...((saved.stats && saved.stats.discoveredPotatoes) || [])])],
@@ -301,22 +304,33 @@
     return Math.random() * 100 < chance;
   }
 
-  function rollHarvestPotatoId(originalId, mutationChance = state.mutationChancePct) {
+  function rollMutationTarget(targets, chanceMultiplier = 1) {
+    const entries = targets.map(item => ({
+      id: item.id,
+      chance: Math.max(0, Math.min(100, Number(state.mutationChances[item.id] ?? item.mutationChancePct ?? 0) * chanceMultiplier))
+    })).filter(item => item.chance > 0);
+    const totalChance = Math.min(100, entries.reduce((sum, item) => sum + item.chance, 0));
+    if (entries.length === 0 || !rollChance(totalChance)) return null;
+    let roll = Math.random() * totalChance;
+    for (const entry of entries) {
+      if (roll < entry.chance) return entry.id;
+      roll -= entry.chance;
+    }
+    return entries[entries.length - 1].id;
+  }
+
+  function rollHarvestPotatoId(originalId, chanceMultiplier = 1) {
     if (originalId !== "basic") return originalId;
     const mutationTargets = potatoes.filter(p =>
       p.id !== "basic" && p.hasSeed === true && p.craftOnly !== true
     );
-    if (mutationTargets.length === 0 || !rollChance(mutationChance)) return originalId;
-    const targetIndex = Math.floor(Math.random() * mutationTargets.length);
-    return mutationTargets[targetIndex].id;
+    return rollMutationTarget(mutationTargets, chanceMultiplier) || originalId;
   }
 
-  function rollHarvestResultId(originalId, mutationChance = state.mutationChancePct) {
-    if (originalId !== "mini") return rollHarvestPotatoId(originalId, mutationChance);
-    if (!rollChance(mutationChance)) return "mini";
-    const mutationTargets = ["mini_water", "starch", "vitamin_c", "protein"];
-    const targetIndex = Math.floor(Math.random() * mutationTargets.length);
-    return mutationTargets[targetIndex];
+  function rollHarvestResultId(originalId, chanceMultiplier = 1) {
+    if (originalId !== "mini") return rollHarvestPotatoId(originalId, chanceMultiplier);
+    const mutationTargets = ["mini_water", "starch", "vitamin_c", "protein"].map(id => potatoById[id]).filter(Boolean);
+    return rollMutationTarget(mutationTargets, chanceMultiplier) || "mini";
   }
 
   function potatoVisual(potato) {
@@ -624,8 +638,8 @@
         changeCount("byproducts", "mystery_residue", -1);
         state.luckyAuraPending = true;
       }
-      const mutationChance = state.luckyAuraPending ? state.mutationChancePct * 2 : state.mutationChancePct;
-      const harvestedPotatoId = rollHarvestResultId(crop.potatoId, mutationChance);
+      const mutationMultiplier = state.luckyAuraPending ? 2 : 1;
+      const harvestedPotatoId = rollHarvestResultId(crop.potatoId, mutationMultiplier);
       const usedLuckyAura = state.luckyAuraPending;
       state.luckyAuraPending = false;
       changeCount("harvested", harvestedPotatoId, 1);
@@ -1070,12 +1084,15 @@
     if (launcher) launcher.hidden = !devMode;
     if (!devMode) return;
     $("dev-craft-current").textContent = state.craftSuccessChancePct + "%";
-    $("dev-mutation-current").textContent = state.mutationChancePct + "%";
+    const mutationTargets = potatoes.filter(p => p.id !== "basic" && (p.hasSeed === true || ["mini_water", "starch", "vitamin_c", "protein"].includes(p.id)));
+    const mutationEditor = $("dev-mutation-chances");
+    if (mutationEditor) {
+      mutationEditor.innerHTML = mutationTargets.map(p => '<label class="dev-mutation-row"><span>' + p.name + '</span><input type="number" min="0" max="100" step="0.01" data-mutation-id="' + p.id + '" value="' + Number(state.mutationChances[p.id] ?? p.mutationChancePct ?? 0) + '"><small>%</small></label>').join("");
+    }
     if (panel.dataset.ready) return;
     $("dev-potato").innerHTML = potatoes.filter(p => p.hasSeed && !p.craftOnly).map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-harvest-potato").innerHTML = potatoes.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
     $("dev-fertilizer").innerHTML = fertilizers.map(f => '<option value="' + f.id + '">' + f.name + '</option>').join("");
-    $("dev-mutation-chance").value = String(state.mutationChancePct);
     $("dev-craft-chance").value = String(state.craftSuccessChancePct);
     panel.dataset.ready = "1";
   }
@@ -1115,15 +1132,14 @@
       $("dev-craft-current").textContent = chance + "%";
       save(); render();
     });
-    $("dev-set-mutation-chance").addEventListener("click", () => {
-      const chance = Number($("dev-mutation-chance").value);
-      if (!Number.isFinite(chance) || chance < 0 || chance > 100) return alert("변이 확률은 0~100 사이로 입력하세요.");
-      state.mutationChancePct = chance;
+    $("dev-set-mutation-chances").addEventListener("click", () => {
+      const inputs = [...document.querySelectorAll("[data-mutation-id]")];
+      const updates = inputs.map(input => ({ id: input.dataset.mutationId, chance: Number(input.value) }));
+      if (updates.some(item => !Number.isFinite(item.chance) || item.chance < 0 || item.chance > 100)) {
+        return alert("각 변이 확률은 0~100 사이로 입력하세요.");
+      }
+      updates.forEach(item => { state.mutationChances[item.id] = item.chance; });
       save();
-      const savedChance = loadState().mutationChancePct;
-      state.mutationChancePct = savedChance;
-      $("dev-mutation-chance").value = String(savedChance);
-      $("dev-mutation-current").textContent = savedChance + "%";
       render();
     });
     $("dev-add-byproduct").addEventListener("click", () => {
