@@ -269,3 +269,12 @@ button.craft-slot:active{transform:scale(.97)}
 .update-log-entry ul{margin:0;padding-left:18px;display:grid;gap:5px}
 .update-log-entry li{font-size:11px;line-height:1.45;color:#5e6c57}
 @media(max-width:380px){.update-log-button{padding:8px}.update-log-button span{display:none}.topbar-actions{gap:6px}}
+
+.dev-mutation-controls{display:block!important;align-items:initial!important}
+.dev-mutation-chances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.dev-mutation-row{display:grid!important;grid-template-columns:minmax(0,1fr) 64px auto;align-items:center;gap:5px!important;padding:7px;border:1px solid #e3e9de;border-radius:9px;background:#fbfcfa}
+.dev-mutation-row span{font-size:11px;color:#465442}
+.dev-mutation-row input{padding:6px!important}
+.dev-mutation-row small{font-size:11px}
+.collection-attribute{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:7px;background:#edf3e8;color:#536b45;font-size:11px;font-weight:700}
+@media(max-width:380px){.dev-mutation-chances{grid-template-columns:1fr}}
