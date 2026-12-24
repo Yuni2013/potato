@@ -569,7 +569,8 @@
       const visual = isDiscovered ? potatoVisual(potato) : '<span class="collection-question">?</span>';
       card.innerHTML = '<div class="collection-visual">' + visual + '</div>' +
         '<strong>' + (isDiscovered ? potato.name : "미발견 감자") + '</strong>' +
-        '<p>' + (isDiscovered ? potato.description : "아직 발견하지 못한 감자입니다.") + '</p>';
+        '<p>' + (isDiscovered ? potato.description : "아직 발견하지 못한 감자입니다.") + '</p>' +
+        (isDiscovered && potato.attribute ? '<small class="collection-attribute">속성 · ' + potato.attribute + '</small>' : '');
       grid.appendChild(card);
     });
   }
