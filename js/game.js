@@ -1088,7 +1088,11 @@
     const mutationTargets = potatoes.filter(p => p.id !== "basic" && (p.hasSeed === true || ["mini_water", "starch", "vitamin_c", "protein"].includes(p.id)));
     const mutationEditor = $("dev-mutation-chances");
     if (mutationEditor) {
-      mutationEditor.innerHTML = mutationTargets.map(p => '<label class="dev-mutation-row"><span>' + p.name + '</span><input type="number" min="0" max="100" step="0.01" data-mutation-id="' + p.id + '" value="' + Number(state.mutationChances[p.id] ?? p.mutationChancePct ?? 0) + '"><small>%</small></label>').join("");
+      mutationEditor.innerHTML =
+        '<strong class="dev-mutation-group-title">기본 감자 변이</strong>' +
+        mutationTargets.filter(p => p.hasSeed === true && p.craftOnly !== true).map(p => '<label class="dev-mutation-row"><span>' + p.name + '</span><input type="number" min="0" max="100" step="0.01" data-mutation-id="' + p.id + '" data-mutation-group="basic" value="' + Number(state.mutationChances[p.id] ?? p.mutationChancePct ?? 0) + '"><small>%</small></label>').join("") +
+        '<strong class="dev-mutation-group-title">미니 감자 변이</strong>' +
+        mutationTargets.filter(p => ["mini_water", "starch", "vitamin_c", "protein"].includes(p.id)).map(p => '<label class="dev-mutation-row"><span>' + p.name + '</span><input type="number" min="0" max="100" step="0.01" data-mutation-id="' + p.id + '" data-mutation-group="mini" value="' + Number(state.mutationChances[p.id] ?? p.mutationChancePct ?? 0) + '"><small>%</small></label>').join("");
     }
     if (panel.dataset.ready) return;
     $("dev-potato").innerHTML = potatoes.filter(p => p.hasSeed && !p.craftOnly).map(p => '<option value="' + p.id + '">' + p.name + '</option>').join("");
@@ -1138,6 +1142,16 @@
       const updates = inputs.map(input => ({ id: input.dataset.mutationId, chance: Number(input.value) }));
       if (updates.some(item => !Number.isFinite(item.chance) || item.chance < 0 || item.chance > 100)) {
         return alert("각 변이 확률은 0~100 사이로 입력하세요.");
+      }
+      const groups = {
+        basic: inputs.filter(input => input.dataset.mutationGroup === "basic").reduce((sum, input) => sum + Number(input.value), 0),
+        mini: inputs.filter(input => input.dataset.mutationGroup === "mini").reduce((sum, input) => sum + Number(input.value), 0)
+      };
+      if (groups.basic > 100.000001) {
+        return alert("기본 감자의 변이 확률 합계가 100%를 초과했습니다. 현재 합계: " + groups.basic.toFixed(2) + "%");
+      }
+      if (groups.mini > 100.000001) {
+        return alert("미니 감자의 변이 확률 합계가 100%를 초과했습니다. 현재 합계: " + groups.mini.toFixed(2) + "%");
       }
       updates.forEach(item => { state.mutationChances[item.id] = item.chance; });
       save();
