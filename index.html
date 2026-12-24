@@ -115,10 +115,11 @@
         <button id="dev-set-craft-chance" class="item-button" type="button">확률 적용</button>
         <small>현재 적용: <strong id="dev-craft-current">20%</strong></small>
       </div>
-      <div class="dev-controls">
-        <label>변이 확률 (%) <input id="dev-mutation-chance" type="number" min="0" max="100" step="0.1" value="5"></label>
-        <button id="dev-set-mutation-chance" class="item-button" type="button">확률 적용</button>
-        <small>현재 적용: <strong id="dev-mutation-current">5%</strong></small>
+      <div class="dev-controls dev-mutation-controls">
+        <strong>개별 변이 확률 (%)</strong>
+        <div id="dev-mutation-chances" class="dev-mutation-chances"></div>
+        <button id="dev-set-mutation-chances" class="item-button" type="button">확률 적용</button>
+        <small>각 변이 결과의 확률은 서로 독립적으로 저장됩니다. 전체 변이 확률은 각 확률의 합계입니다.</small>
       </div>
       <button id="dev-complete-growth" class="button button-secondary" type="button">모든 작물 성장 완료</button>
       <button id="close-developer" class="button button-secondary dialog-close" type="button">닫기</button>
@@ -217,7 +218,7 @@
   <script src="data/potatoes.js?v=006"></script>
   <script src="data/fertilizers.js?v=003"></script>
   <script src="data/recipes.js?v=003"></script>
-  <script src="js/game.js?v=037"></script>
+  <script src="js/game.js?v=038"></script>
   <script src="js/update-log.js?v=001"></script>
 </body>
 </html>
